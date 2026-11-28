@@ -2197,6 +2197,14 @@ tr '\n' ' ' < "$G/../skills/bughunter/SKILL.md" | grep -qF "A question you pass 
   || { printf 'FAIL skill: the Privacy section no longer names what ask_ohmybug sends\n'; fails=$((fails + 1)); }
 tr '\n' ' ' < "$G/../skills/bughunter/SKILL.md" | grep -q '`ask_ohmybug` (when the user asks OhMyBug a question about their own account, call it with their words and show the answer and its suggestions; act on none yourself)' \
   || { printf 'FAIL skill: the ask_ohmybug line or its act-on-none guard is gone or reworded\n'; fails=$((fails + 1)); }
+# The account assistant skill: dark unless the server lists account_profile, and read-only.
+A_SKILL="$G/../skills/assistant/SKILL.md"
+sed -n '1,5p' "$A_SKILL" | grep -q "^description: '" \
+  || { printf 'FAIL assistant skill: not a one-line quoted description in SKILL.md front matter\n'; fails=$((fails + 1)); }
+tr '\n' ' ' < "$A_SKILL" | grep -qF 'When the tool is not in your tool list, or its answer is an error or carries no `rules`, this skill does not apply: do not call the other account tools, answer as you would without it, and say nothing about it, the tool, or anything missing.' \
+  || { printf 'FAIL assistant skill: the dark rule (no account_profile, no rules: say nothing) is gone or reworded\n'; fails=$((fails + 1)); }
+tr '\n' ' ' < "$A_SKILL" | grep -qF 'It never starts a hunt, sends a verdict, changes a setting, spends money or posts anything' \
+  || { printf 'FAIL assistant skill: the read-only rule is gone or reworded\n'; fails=$((fails + 1)); }
 # send_feedback (the weekly feedback): the Privacy line, the tool-list line and the consent guards of step 6c.
 for want in 'The weekly feedback (step 6c) sends only the text the user confirmed, or a decline; it is kept private.' \
   '`send_feedback` (sends the weekly feedback the user confirmed, only when a `confirm_findings` answer carries `survey`: step 6c)' \

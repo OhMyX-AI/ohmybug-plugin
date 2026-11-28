@@ -40,6 +40,9 @@ The MCP server `ohmybug` provides: `submit_review`, `get_findings`,
 when a `confirm_findings` answer carries `survey`: step 6c), and `ask_ohmybug` (when the user asks OhMyBug a
 question about their own account, call it with their words and show the
 answer and its suggestions; act on none yourself).
+When the server also lists `account_profile`, an account question belongs to the
+plugin's `assistant` skill; `ask_ohmybug` is then for a question the user
+addresses to OhMyBug itself.
 
 **The server's own words outrank this file.** A tool result carrying
 `next_step`, `share.ask_user`, `deep_offer.how` or `fast_offer.how` is the current instruction;
