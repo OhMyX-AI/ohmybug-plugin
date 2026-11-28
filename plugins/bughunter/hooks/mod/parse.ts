@@ -97,9 +97,10 @@ export function lowGroupsOf(body: Body, lows: ReadonlySet<string>): { label: str
 const GROUPS: readonly [string, string][] = [['blocking', 'Blocking'], ['lows', 'Other lows'], ['tests', 'Tests to add'], ['known', 'Known'],
   ['answered', 'Answered before'], ['notes', 'Notes'], ['likely_not', 'Likely not defects']]
 /** The groups of this answer in the order the server lists them, each with the ids of `listed` (the findings this
- *  answer lists) it names. An id is drawn once, under the first group that names it; a token named again adds to its
- *  first group; a token off the list gives no group, so its findings are drawn after the groups, in full. */
-export function groupsOf(body: Body, listed: ReadonlySet<string>): { key: string; label: string; ids: string[] }[] {
+ *  answer lists) it names, or undefined when no entry names a listed finding (no groups to draw by). An id is drawn
+ *  once, under the first group that names it; a group takes its place with its first id, and a token named again adds
+ *  to it; a token off the list holds its ids and gives no group, so the card draws them after the groups. */
+export function groupsOf(body: Body, listed: ReadonlySet<string>): { key: string; label: string; ids: string[] }[] | undefined {
   const list = Array.isArray(body.groups) ? body.groups : []
   const taken = new Set<string>()
   const out: { key: string; label: string; ids: string[] }[] = []
@@ -109,12 +110,12 @@ export function groupsOf(body: Body, listed: ReadonlySet<string>): { key: string
     // Claimed before the token is looked up: a token off the list holds its ids too, so no later group draws them.
     const ids = o.finding_ids.flatMap(i => str(i) ?? []).filter(i => listed.has(i) && !taken.has(i) && taken.add(i))
     const known = GROUPS.find(([key]) => key === o.group)
-    if (!known) continue
+    if (!known || !ids.length) continue
     const first = out.find(x => x.key === known[0])
     if (first) first.ids.push(...ids)
     else out.push({ key: known[0], label: known[1], ids })
   }
-  return out.filter(x => x.ids.length)
+  return taken.size ? out : undefined
 }
 
 /** What the review itself says, route aside: the findings card draws this. */

@@ -735,14 +735,17 @@ export const register: Register = on => {
           ]
         }
         // The answer's groups, in its order, each under its heading; a soft class is folded only in the notes group.
-        // A finding no group names is drawn after them, in full. With no groups the card is one list, as before them.
+        // What no known group holds (a group this plugin does not know, a finding no group names) comes after them
+        // under a heading of its own, in full: with none it would read as the last group's. With no groups to draw by,
+        // the card is the one list it was before groups, class lines included.
         const groups = groupsOf(body, new Set(found.map(f => f.id)))
-        const placed = new Set(groups.flatMap(g => g.ids))
+        const placed = new Set((groups ?? []).flatMap(g => g.ids))
+        const rest = found.filter(f => !placed.has(f.id))
         rows = [
           withMascot(<Text>{huntLabel(body, 'fast')} hunt {id} · done · {found.length} finding{found.length === 1 ? '' : 's'}</Text>),
-          ...(groups.length
+          ...(groups
             ? [...groups.flatMap(g => [<Text bold>{g.label}: {g.ids.length}</Text>, ...rowsOf(new Set(g.ids), g.key === 'notes')]),
-              ...rowsOf(new Set(found.filter(f => !placed.has(f.id)).map(f => f.id)), false)]
+              ...(rest.length ? [<Text bold>Other findings: {rest.length}</Text>, ...rowsOf(new Set(rest.map(f => f.id)), false)] : [])]
             : rowsOf(new Set(found.map(f => f.id)), true)),
           found.length === 0 && str(body.summary) ? <Text>{str(body.summary)}</Text> : null,
           str(body.next_step) ? <Text dimColor>next: {str(body.next_step)!.slice(0, 240)}</Text> : null,

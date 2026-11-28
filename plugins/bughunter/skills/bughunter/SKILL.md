@@ -428,8 +428,8 @@ nothing and say nothing about it. Then answer what the user asked.
      - "Block the merge (recommended)": "Like any other finding: your agent
        fixes them before the merge, and a confirmed one is charged." Sends
        `docs_findings: "block"`.
-     - "Show them, but don't block": "Listed with the notes, after the other
-       findings. They do not block the merge and are not charged,
+     - "Show them, but don't block": "Listed with the notes. They do not
+       block the merge and are not charged,
        unless your agent finds the code itself wrong. Wrong text that your
        product shows its users is never one of them." Sends
        `docs_findings: "not_block"`.
@@ -1411,32 +1411,37 @@ server's `deep_offer` once the user agrees.
 ### 3c. Show the review report
 
 When `get_findings` returns `status: done` it carries `review_report` – the
-hunt's own record: what was handed to it and its findings, one line each, by
-group. Relay it to the user verbatim or as a faithful tight summary –
-especially on 0-finding reviews, where it is the only evidence the hunt was
-real. Never paraphrase it into "all good".
+reviewer's own work record (scope, per-axis coverage, candidates raised and
+killed, what was NOT checked, verdict). Relay it to the user verbatim or as
+a faithful tight summary – especially on 0-finding reviews, where it is the
+only evidence the hunt was real. Never paraphrase it into "all good".
 
 **Findings are shown by group, and only by group.** Every finding carries
 `group`, and a done answer that lists findings carries `groups`: the groups in
 the order to show them, each with its `count` and `finding_ids`. Show the
-findings group by group in that order, each group once, under the heading the
-`get_findings` tool description gives for that group, with its count. A group
-that `groups` leaves out has no findings: show no heading for it. Read the
-group from the latest answer, never from memory: a verdict can move a finding.
+findings group by group in that order, each group once, under the heading
+`review_report` prints for that group, with its count. A group that `groups`
+leaves out has no findings: show no heading for it. Read the group from the
+latest answer, never from memory: a verdict can move a finding.
 
 A group is only where a finding is listed. It changes no severity, no blocking
 and no bill, and every finding in every group still gets a verdict (step 4),
-all in one `confirm_findings` call (step 5).
+all in one `confirm_findings` call (step 5). Say nothing of your own about what
+a group blocks or costs: its heading says what the group is, and steps 4 to 6
+say what a verdict does.
 
-| `group` | Show | Tell the user, once for the group |
-|---|---|---|
-| `blocking` | Each finding in full: severity, title, place, what goes wrong; its `repro` and `suggested_fix` when it carries them. | These hold the merge until judged; the real ones get fixed (step 6). |
-| `lows` | Each finding in full. | A real low does not hold the merge. |
-| `tests` | One line each. | Only about tests: they do not block and are not charged unless a verdict raises one because the code itself fails. |
-| `known` | One line each, with the ticket in its `known.ref`. | Real and tracked in your own ticket: they neither block nor bill. |
-| `answered` | One line each, with the earlier answer from its `seen_before`: the verdict, the round and your reason. | Each matches a finding already answered in this change. A text match, not a proof: check that the earlier reason still holds. |
-| `notes` | One line each; the lows of one class as a single line (below). | Docs, style and other notes: nothing to fix now. |
-| `likely_not` | One line each, with the `why` of its `second_read`. | A second read found each one handled, already present or unable to occur at the place named. That is the read's claim, not a proof: open the place before agreeing. |
+| `group` | Show |
+|---|---|
+| `blocking` | Each finding in full: severity, title, place, what goes wrong; its `repro` and `suggested_fix` when it carries them. |
+| `lows` | Each finding in full. |
+| `tests` | One line each. |
+| `known` | One line each, with the ticket in its `known.ref`. |
+| `answered` | One line each, with the earlier answer from its `seen_before`: the verdict, the round and your reason. |
+| `notes` | One line each, but for the class lines below. |
+| `likely_not` | One line each, with the `why` of its `second_read`. |
+
+A `group` this table does not list comes from a newer service: show its
+findings in full, under the heading `review_report` prints for it.
 
 **Beside a finding, in whatever group it is:**
 
@@ -1455,19 +1460,22 @@ all in one `confirm_findings` call (step 5).
 **Notes.** The `notes` group holds what names no failure on the code as it is.
 A finding marked `kind: "note"` is a `low` that names no input or state that
 goes wrong on the code as it is: hardening against something no caller does
-today, a latent risk, style, a suggestion. Docs findings delivered as `low` and
-the lows of a soft class are listed there too. A note does not block the merge
-and is not charged. Judge it like any `low` (step 4); a verdict that raises one
-to `medium` or worse makes it a regular finding, and the next answer lists it
-under another group.
+today, a latent risk, style, a suggestion. Docs findings delivered as `low` are
+listed there too, and so are the soft-class lows of the next paragraph. A note
+does not block the merge and is not charged. Judge it like any `low` (step 4);
+a verdict that raises one to `medium` or worse makes it a regular finding, and
+the next answer lists it under another group.
 
-**Lows by class, in the notes group only.** When `get_findings` carries
-`low_groups`, the lows of one class (style, perf, dead code, defensive,
-cleanup) that are in the `notes` group are shown as one line: the class, how
-many of them are in that group, and their finding ids, e.g.
-`style 7: f-1a2b, f-3c4d, …`. A classed low in any other group is shown as that
-group's findings are. Each low still gets a verdict (step 4); open one in full
-when the user asks.
+**Class lines, in the notes group only.** When `get_findings` carries
+`low_groups`, it lists lows by class (style, perf, dead code, defensive,
+cleanup, and other). In the `notes` group, the lows `low_groups` lists under
+one class are shown as one line: the class, then those of its `finding_ids`
+that the `notes` group also names, and how many those are, e.g.
+`style 7: f-1a2b, f-3c4d, …`. Only the two lists decide this. A finding's own
+`low_class` places nothing: a note or a docs finding that carries one keeps its
+own line. A low that `low_groups` lists and another group names is shown as
+that group's findings are. Each low still gets a verdict (step 4); open one in
+full when the user asks.
 
 ### 4. Verify each finding honestly
 
