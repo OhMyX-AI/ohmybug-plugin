@@ -1442,13 +1442,24 @@ all in one `confirm_findings` call (step 5).
 
 - `reported_severity`: it was delivered as `low`; the field is the severity it
   was first reported with. Put it beside the finding ("low, first reported
-  medium"). Step 4 says how to judge it and which severity its verdict carries.
+  medium"). It does not block the merge and is not charged unless your verdict
+  raises its severity. Step 4 says how to judge it and which severity its
+  verdict carries.
 - `second_read` with `says: "doubted"`: the finding stays in its group and
   blocks as it would without the doubt. Show the read's `why` beside it.
 - `seen_before` on a `blocking` finding: show the earlier answer beside it. It
   still blocks and still needs a verdict.
 - `repeats`: the reviewers made this claim `count` times; the others are
   hidden. Say "said N times" beside it. It needs one answer.
+
+**Notes.** The `notes` group holds what names no failure on the code as it is.
+A finding marked `kind: "note"` is a `low` that names no input or state that
+goes wrong on the code as it is: hardening against something no caller does
+today, a latent risk, style, a suggestion. Docs findings delivered as `low` and
+the lows of a soft class are listed there too. A note does not block the merge
+and is not charged. Judge it like any `low` (step 4); a verdict that raises one
+to `medium` or worse makes it a regular finding, and the next answer lists it
+under another group.
 
 **Lows by class, in the notes group only.** When `get_findings` carries
 `low_groups`, the lows of one class (style, perf, dead code, defensive,

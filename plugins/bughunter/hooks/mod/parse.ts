@@ -105,9 +105,11 @@ export function groupsOf(body: Body, listed: ReadonlySet<string>): { key: string
   const out: { key: string; label: string; ids: string[] }[] = []
   for (const g of list) {
     const o = g && typeof g === 'object' ? (g as Body) : {}
-    const known = GROUPS.find(([key]) => key === o.group)
-    if (!known || !Array.isArray(o.finding_ids)) continue
+    if (!Array.isArray(o.finding_ids)) continue
+    // Claimed before the token is looked up: a token off the list holds its ids too, so no later group draws them.
     const ids = o.finding_ids.flatMap(i => str(i) ?? []).filter(i => listed.has(i) && !taken.has(i) && taken.add(i))
+    const known = GROUPS.find(([key]) => key === o.group)
+    if (!known) continue
     const first = out.find(x => x.key === known[0])
     if (first) first.ids.push(...ids)
     else out.push({ key: known[0], label: known[1], ids })

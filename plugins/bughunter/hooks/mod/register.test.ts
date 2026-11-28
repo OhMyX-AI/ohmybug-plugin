@@ -1752,10 +1752,11 @@ for (const surface of ['terminal', 'desktop'] as const) {
       { finding_id: 'f_8', severity: 'medium', file: 'a.ts', line: 8, title: 'Second blocking one' }],
       // The server's order is kept even when it is not the usual one. Beside the plain rows: a token off the list and
       // prototype keys (no heading; the finding is drawn after the groups), a token named again (one heading), an id
-      // named by two groups (drawn under the first), an id this answer does not list, and a group with no list.
+      // named by two groups (drawn under the first, also when the first is a token off the list: f_6 is named by notes
+      // after it), an id this answer does not list, and a group with no list.
       groups: [{ group: 'lows', count: 1, finding_ids: ['f_2'] }, { group: 'blocking', count: 1, finding_ids: ['f_3', 'f_9'] },
         { group: '<b>urgent</b>', count: 1, finding_ids: ['f_6'] }, { group: '__proto__', count: 1, finding_ids: ['f_6'] }, { group: 'constructor', count: 1, finding_ids: ['f_6'] },
-        { group: 'answered', count: 1, finding_ids: ['f_4', 'f_3'] }, { group: 'notes', count: 2, finding_ids: ['f_1', 'f_5', 'f_4'] },
+        { group: 'answered', count: 1, finding_ids: ['f_4', 'f_3'] }, { group: 'notes', count: 2, finding_ids: ['f_1', 'f_5', 'f_4', 'f_6'] },
         { group: 'blocking', count: 1, finding_ids: ['f_8'] }, { group: 'tests', count: 1 }, { group: 'known', count: 1, finding_ids: ['f_9'] }],
       // Both style lows are classed; only the one in the notes group is folded into a class line.
       low_groups: [{ class: 'style', count: 2, finding_ids: ['f_1', 'f_4'] }, { class: 'other', count: 1, finding_ids: ['f_2'] }] })
@@ -1787,6 +1788,24 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(texts).not.toContain('urgent')
     expect(texts).not.toContain('f_9')
     expect(texts).not.toMatch(/^(Tests to add|Known)/m)
+  })
+
+  test(`the findings card names each of the seven groups with the plugin's own heading on ${surface}`, async ($, on) => {
+    mock.store(on)
+    engine(on)
+    const order = ['blocking', 'lows', 'tests', 'known', 'answered', 'notes', 'likely_not']
+    const all = JSON.stringify({ ...JSON.parse(done),
+      findings: order.map((g, i) => ({ finding_id: `f_${i}`, severity: i ? 'low' : 'high', file: 'a.ts', line: i + 1, title: `One of ${g}` })),
+      groups: order.map((g, i) => ({ group: g, count: 1, finding_ids: [`f_${i}`] })) })
+    const ui = await $.ui.mount({ plugin: 'bughunter', surface, component: 'ToolResult', requestId: 't1',
+      props: { tool_use_id: 't1', tool: GET, output: all, isErrored: false } } as never)
+    const lines = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('\n').split('\n')
+    expect(lines.filter(l => /^[A-Z][a-z ]+: 1$/.test(l))).toEqual(['Blocking: 1', 'Other lows: 1', 'Tests to add: 1', 'Known: 1', 'Answered before: 1', 'Notes: 1', 'Likely not defects: 1'])
+    // Each heading is followed by its own finding.
+    for (const [i, g] of order.entries()) {
+      const at = lines.findIndex(l => l.includes(`One of ${g}`))
+      expect(at, g).toBeGreaterThan(lines.findIndex(l => /^[A-Z][a-z ]+: 1$/.test(l) && lines.filter(x => /^[A-Z][a-z ]+: 1$/.test(x)).indexOf(l) === i))
+    }
   })
 
   test(`a groups list that names nothing drawable leaves the card as one list on ${surface}`, async ($, on) => {
