@@ -95,7 +95,7 @@ export function lowGroupsOf(body: Body, lows: ReadonlySet<string>): { label: str
 /** The groups a done answer sorts its findings into (`groups`), by token. A heading is drawn only from this list, never
  *  as the server sends it. */
 const GROUPS: readonly [string, string][] = [['blocking', 'Blocking'], ['lows', 'Other lows'], ['tests', 'Tests to add'], ['known', 'Known'],
-  ['answered', 'Answered before'], ['notes', 'Notes'], ['likely_not', 'Likely not defects']]
+  ['answered', 'Answered before'], ['on_main', 'Outside the changed lines'], ['notes', 'Notes'], ['likely_not', 'Likely not defects']]
 /** The groups of this answer in the order the server lists them, each with the ids of `listed` (the findings this
  *  answer lists) it names, or undefined when no entry names a listed finding (no groups to draw by). An id is drawn
  *  once, under the first group that names it; a group takes its place with its first id, and a token named again adds

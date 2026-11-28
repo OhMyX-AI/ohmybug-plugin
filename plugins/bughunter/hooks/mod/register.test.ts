@@ -1796,17 +1796,17 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(texts).not.toMatch(/^(Tests to add|Known)/m)
   })
 
-  test(`the findings card names each of the seven groups with the plugin's own heading on ${surface}`, async ($, on) => {
+  test(`the findings card names each of the eight groups with the plugin's own heading on ${surface}`, async ($, on) => {
     mock.store(on)
     engine(on)
-    const order = ['blocking', 'lows', 'tests', 'known', 'answered', 'notes', 'likely_not']
+    const order = ['blocking', 'lows', 'tests', 'known', 'answered', 'on_main', 'notes', 'likely_not']
     const all = JSON.stringify({ ...JSON.parse(done),
       findings: order.map((g, i) => ({ finding_id: `f_${i}`, severity: i ? 'low' : 'high', file: 'a.ts', line: i + 1, title: `One of ${g}` })),
       groups: order.map((g, i) => ({ group: g, count: 1, finding_ids: [`f_${i}`] })) })
     const ui = await $.ui.mount({ plugin: 'bughunter', surface, component: 'ToolResult', requestId: 't1',
       props: { tool_use_id: 't1', tool: GET, output: all, isErrored: false } } as never)
     const lines = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('\n').split('\n')
-    const names = ['Blocking: 1', 'Other lows: 1', 'Tests to add: 1', 'Known: 1', 'Answered before: 1', 'Notes: 1', 'Likely not defects: 1']
+    const names = ['Blocking: 1', 'Other lows: 1', 'Tests to add: 1', 'Known: 1', 'Answered before: 1', 'Outside the changed lines: 1', 'Notes: 1', 'Likely not defects: 1']
     expect(lines.filter(l => /^[A-Z][a-z ]+: 1$/.test(l))).toEqual(names)
     // Each finding sits between its own heading and the next one; nothing is left for a leftovers heading.
     const heading = names.map(h => lines.indexOf(h))

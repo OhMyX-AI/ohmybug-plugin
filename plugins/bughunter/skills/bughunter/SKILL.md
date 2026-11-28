@@ -1437,6 +1437,7 @@ say what a verdict does.
 | `tests` | One line each. |
 | `known` | One line each, with the ticket in its `known.ref`. |
 | `answered` | One line each, with the earlier answer from its `seen_before`: the verdict, the round and your reason. |
+| `on_main` | One line each. |
 | `notes` | One line each, but for the class lines below. |
 | `likely_not` | One line each, with the `why` of its `second_read`. |
 
