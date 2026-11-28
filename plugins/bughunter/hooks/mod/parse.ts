@@ -92,6 +92,29 @@ export function lowGroupsOf(body: Body, lows: ReadonlySet<string>): { label: str
   })
 }
 
+/** The groups a done answer sorts its findings into (`groups`), by token. A heading is drawn only from this list, never
+ *  as the server sends it. */
+const GROUPS: readonly [string, string][] = [['blocking', 'Blocking'], ['lows', 'Other lows'], ['tests', 'Tests to add'], ['known', 'Known'],
+  ['answered', 'Answered before'], ['notes', 'Notes'], ['likely_not', 'Likely not defects']]
+/** The groups of this answer in the order the server lists them, each with the ids of `listed` (the findings this
+ *  answer lists) it names. An id is drawn once, under the first group that names it; a token named again adds to its
+ *  first group; a token off the list gives no group, so its findings are drawn after the groups, in full. */
+export function groupsOf(body: Body, listed: ReadonlySet<string>): { key: string; label: string; ids: string[] }[] {
+  const list = Array.isArray(body.groups) ? body.groups : []
+  const taken = new Set<string>()
+  const out: { key: string; label: string; ids: string[] }[] = []
+  for (const g of list) {
+    const o = g && typeof g === 'object' ? (g as Body) : {}
+    const known = GROUPS.find(([key]) => key === o.group)
+    if (!known || !Array.isArray(o.finding_ids)) continue
+    const ids = o.finding_ids.flatMap(i => str(i) ?? []).filter(i => listed.has(i) && !taken.has(i) && taken.add(i))
+    const first = out.find(x => x.key === known[0])
+    if (first) first.ids.push(...ids)
+    else out.push({ key: known[0], label: known[1], ids })
+  }
+  return out.filter(x => x.ids.length)
+}
+
 /** What the review itself says, route aside: the findings card draws this. */
 export function statusState(body: Body): 'running' | 'needs_files' | 'done' | 'failed' | undefined {
   const s = str(body.status)

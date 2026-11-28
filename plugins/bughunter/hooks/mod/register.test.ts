@@ -1738,6 +1738,71 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(texts.indexOf('style 2: f_3, f_6')).toBeLessThan(texts.indexOf('dead code 1: f_4'))
   })
 
+  test(`the findings card draws the answer's groups in its order, each under the plugin's own heading, on ${surface}`, async ($, on) => {
+    mock.store(on)
+    engine(on)
+    const grouped = JSON.stringify({ ...JSON.parse(done), findings: [
+      { finding_id: 'f_1', severity: 'low', file: 'a.ts', line: 1, title: 'Rename the helper' },
+      { finding_id: 'f_2', severity: 'low', file: 'a.ts', line: 2, title: 'A plain low' },
+      { finding_id: 'f_3', severity: 'high', file: 'a.ts', line: 3, title: 'Refund retried twice on timeout' },
+      { finding_id: 'f_4', severity: 'low', file: 'a.ts', line: 4, title: 'Answered style low' },
+      { finding_id: 'f_5', severity: 'low', file: 'a.ts', line: 5, title: 'Docs line is stale' },
+      { finding_id: 'f_6', severity: 'medium', file: 'a.ts', line: 6, title: 'In a group this plugin does not know' },
+      { finding_id: 'f_7', severity: 'low', file: 'a.ts', line: 7, title: 'In no group at all' },
+      { finding_id: 'f_8', severity: 'medium', file: 'a.ts', line: 8, title: 'Second blocking one' }],
+      // The server's order is kept even when it is not the usual one. Beside the plain rows: a token off the list and
+      // prototype keys (no heading; the finding is drawn after the groups), a token named again (one heading), an id
+      // named by two groups (drawn under the first), an id this answer does not list, and a group with no list.
+      groups: [{ group: 'lows', count: 1, finding_ids: ['f_2'] }, { group: 'blocking', count: 1, finding_ids: ['f_3', 'f_9'] },
+        { group: '<b>urgent</b>', count: 1, finding_ids: ['f_6'] }, { group: '__proto__', count: 1, finding_ids: ['f_6'] }, { group: 'constructor', count: 1, finding_ids: ['f_6'] },
+        { group: 'answered', count: 1, finding_ids: ['f_4', 'f_3'] }, { group: 'notes', count: 2, finding_ids: ['f_1', 'f_5', 'f_4'] },
+        { group: 'blocking', count: 1, finding_ids: ['f_8'] }, { group: 'tests', count: 1 }, { group: 'known', count: 1, finding_ids: ['f_9'] }],
+      // Both style lows are classed; only the one in the notes group is folded into a class line.
+      low_groups: [{ class: 'style', count: 2, finding_ids: ['f_1', 'f_4'] }, { class: 'other', count: 1, finding_ids: ['f_2'] }] })
+    const ui = await $.ui.mount({ plugin: 'bughunter', surface, component: 'ToolResult', requestId: 't1',
+      props: { tool_use_id: 't1', tool: GET, output: grouped, isErrored: false } } as never)
+    const texts = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('\n')
+    const at = (s: string) => { const i = texts.indexOf(s); expect(i, s).toBeGreaterThanOrEqual(0); return i }
+    expect(texts).toContain('· done · 8 findings')
+    // Headings: the plugin's words by the token, once each, in the order received, with the count of what is drawn.
+    expect(texts.match(/^(Other lows|Blocking|Answered before|Notes|Tests to add|Known|Likely not defects): \d+$/gm)).toEqual(['Other lows: 1', 'Blocking: 2', 'Answered before: 1', 'Notes: 2'])
+    expect(at('Other lows: 1')).toBeLessThan(at('A plain low'))
+    expect(at('A plain low')).toBeLessThan(at('Blocking: 2'))
+    expect(at('Blocking: 2')).toBeLessThan(at('Refund retried twice on timeout'))
+    expect(at('Refund retried twice on timeout')).toBeLessThan(at('Second blocking one')) // by severity inside a group
+    expect(at('Second blocking one')).toBeLessThan(at('Answered before: 1'))
+    // A classed low outside the notes group is drawn in full; inside it, as its class line.
+    expect(at('Answered before: 1')).toBeLessThan(at('Answered style low'))
+    expect(at('Answered style low')).toBeLessThan(at('Notes: 2'))
+    expect(at('Notes: 2')).toBeLessThan(at('Docs line is stale'))
+    expect(at('Docs line is stale')).toBeLessThan(at('style 1: f_1'))
+    expect(texts).not.toContain('Rename the helper')
+    // After the groups, in full and with no heading: the finding of an unknown group and the one no group names.
+    expect(at('style 1: f_1')).toBeLessThan(at('In a group this plugin does not know'))
+    expect(at('In a group this plugin does not know')).toBeLessThan(at('In no group at all'))
+    // Each finding once; nothing of the server's own strings, and no id the answer does not list.
+    for (const title of ['A plain low', 'Refund retried twice on timeout', 'Answered style low', 'Docs line is stale', 'In a group this plugin does not know', 'In no group at all', 'Second blocking one']) {
+      expect(texts.split(title), title).toHaveLength(2)
+    }
+    expect(texts).not.toContain('urgent')
+    expect(texts).not.toContain('f_9')
+    expect(texts).not.toMatch(/^(Tests to add|Known)/m)
+  })
+
+  test(`a groups list that names nothing drawable leaves the card as one list on ${surface}`, async ($, on) => {
+    mock.store(on)
+    engine(on)
+    for (const groups of [[], 'blocking', [{ group: 'blocking', finding_ids: ['f_9'] }], [{ group: 'later', finding_ids: ['f_1'] }], [null, 7]]) {
+      const ui = await $.ui.mount({ plugin: 'bughunter', surface, component: 'ToolResult', requestId: 't1',
+        props: { tool_use_id: 't1', tool: GET, output: JSON.stringify({ ...JSON.parse(done), groups }), isErrored: false } } as never)
+      const texts = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('\n')
+      expect(texts, JSON.stringify(groups)).not.toMatch(/^(Blocking|Other lows): /m)
+      expect(texts.indexOf('Refund retried twice')).toBeLessThan(texts.indexOf('Log line leaks'))
+      expect(texts.indexOf('Refund retried twice')).toBeGreaterThanOrEqual(0)
+      await ui.unmount()
+    }
+  })
+
   test(`a finding with a filed species shows its name and links to its page on ${surface}`, async ($, on) => {
     mock.store(on)
     engine(on)

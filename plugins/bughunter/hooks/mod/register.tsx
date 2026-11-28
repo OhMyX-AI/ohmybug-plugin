@@ -23,7 +23,7 @@
 
 import type { EngineInterface as Engine, Register, RenderChildren } from 'claude-code'
 
-import { bodyOf, catchOf, findingsOf, lowGroupsOf, gateReason, halfBlocks, huntLabel, mascotOf, minutes, num, ROUTE_OVER, routeRead, speciesOf, statusState, str, toolKind } from './parse'
+import { bodyOf, catchOf, findingsOf, groupsOf, lowGroupsOf, gateReason, halfBlocks, huntLabel, mascotOf, minutes, num, ROUTE_OVER, routeRead, speciesOf, statusState, str, toolKind } from './parse'
 
 /** The status door journals which waiter polled (`w`): the skill's watch loop sends `loop`, the mod `mod`. */
 export const tagged = (url: string): string => {
@@ -713,24 +713,37 @@ export const register: Register = on => {
         rows = [<Text dimColor>hunt {id} · {state === 'needs_files' ? 'reviewers asked for files' : state ?? 'running'}{body.timed_out ? ' · still running' : ''}</Text>]
       } else {
         const found = findingsOf(body).sort((a, b) => SEVERITY.indexOf(a.severity) - SEVERITY.indexOf(b.severity))
-        // Lows of a soft class: one line per class with its ids, after the rows drawn in full (`other` among them). Only
-        // ids of lows this answer lists are grouped: any other finding is drawn in full whatever a group names.
-        const groups = lowGroupsOf(body, new Set(found.filter(f => f.severity === 'low').map(f => f.id)))
-        const grouped = new Set(groups.flatMap(g => g.ids))
+        // Some of `found`, by severity: each in full, but with `soft` the lows of a soft class as one line per class
+        // with its ids, after the rows drawn in full (`other` among them). Only lows of `ids` are folded.
+        const rowsOf = (ids: ReadonlySet<string>, soft: boolean) => {
+          const some = found.filter(f => ids.has(f.id))
+          const classes = soft ? lowGroupsOf(body, new Set(some.filter(f => f.severity === 'low').map(f => f.id))) : []
+          const folded = new Set(classes.flatMap(c => c.ids))
+          return [
+            ...some.filter(f => !folded.has(f.id)).map(f => (
+              <Box flexDirection="column">
+                <Text>
+                  <Text color={COLOR[f.severity]} dimColor={!COLOR[f.severity]}>● {f.severity.padEnd(8)}</Text>
+                  {f.id}  {f.title}
+                  {/* The finding's bug species, a grey label at the line's end. */}
+                  {f.species ? <Text dimColor>  · <Link href={f.species.url} label={f.species.name} /></Text> : null}
+                </Text>
+                {f.where ? <Text dimColor>{'           '}{f.where}</Text> : null}
+              </Box>
+            )),
+            ...classes.map(c => <Text><Text dimColor>● {'low'.padEnd(8)}</Text>{c.label} {c.ids.length}: {c.ids.join(', ')}</Text>),
+          ]
+        }
+        // The answer's groups, in its order, each under its heading; a soft class is folded only in the notes group.
+        // A finding no group names is drawn after them, in full. With no groups the card is one list, as before them.
+        const groups = groupsOf(body, new Set(found.map(f => f.id)))
+        const placed = new Set(groups.flatMap(g => g.ids))
         rows = [
           withMascot(<Text>{huntLabel(body, 'fast')} hunt {id} · done · {found.length} finding{found.length === 1 ? '' : 's'}</Text>),
-          ...found.filter(f => !grouped.has(f.id)).map(f => (
-            <Box flexDirection="column">
-              <Text>
-                <Text color={COLOR[f.severity]} dimColor={!COLOR[f.severity]}>● {f.severity.padEnd(8)}</Text>
-                {f.id}  {f.title}
-                {/* The finding's bug species, a grey label at the line's end. */}
-                {f.species ? <Text dimColor>  · <Link href={f.species.url} label={f.species.name} /></Text> : null}
-              </Text>
-              {f.where ? <Text dimColor>{'           '}{f.where}</Text> : null}
-            </Box>
-          )),
-          ...groups.map(g => <Text><Text dimColor>● {'low'.padEnd(8)}</Text>{g.label} {g.ids.length}: {g.ids.join(', ')}</Text>),
+          ...(groups.length
+            ? [...groups.flatMap(g => [<Text bold>{g.label}: {g.ids.length}</Text>, ...rowsOf(new Set(g.ids), g.key === 'notes')]),
+              ...rowsOf(new Set(found.filter(f => !placed.has(f.id)).map(f => f.id)), false)]
+            : rowsOf(new Set(found.map(f => f.id)), true)),
           found.length === 0 && str(body.summary) ? <Text>{str(body.summary)}</Text> : null,
           str(body.next_step) ? <Text dimColor>next: {str(body.next_step)!.slice(0, 240)}</Text> : null,
           // The band exists only for a tracked hunt's get_findings; point at it only then.
