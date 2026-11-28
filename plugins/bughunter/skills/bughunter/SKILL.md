@@ -1655,14 +1655,20 @@ re-check recorded lows on a schedule, or when code near them changes, because a
 low can grow into a critical. A re-check hunt starts on the user's word, like
 any hunt.
 
-**Three hunts in a row that each confirm a major end the fix-and-re-hunt
-loop** (the service counts them; a `known` one is no major there). Two ways forward: ship it dark – the feature behind a flag that
-defaults to off, the confirmed majors in the dark code filed as a debt ticket
-that names the cause – or split it – merge the part that held, and open a
-ticket for the rest that starts from the cause, not from a patch. Which of the
-two is the user's call, and so is "one more round" – once per change; after
-it, the next confirmed major goes to the user's pick of the two, with no
-further fix round.
+**When the same change keeps coming back with a confirmed major, the
+fix-and-re-hunt loop ends** (the service counts the rounds and says so in its
+answer; a `known` one is no major there). Then take these steps in order:
+check that the cause is in this change (a failure from infrastructure, a flaky
+check or code already on the main branch is not); split: merge the part that
+holds, and make the failing part its own task that starts from a table of its
+inputs and states, not from a patch; if the open findings share one cause,
+give that cause one targeted round; before any other repair round, write a
+table of the failures, have it checked by someone who did not write the fixes,
+and fix the class, not the single finding; if that does not hold, redesign
+from the root cause. Ask the user only for the choices that are theirs:
+merging with known bugs (for example behind a flag that defaults to off, with
+the open majors filed as a debt ticket that names the cause), money,
+security, production, privacy.
 
 ### 6b. Offer the story (only when a bug actually landed)
 
