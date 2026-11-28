@@ -1659,10 +1659,10 @@ any hunt.
 fix-and-re-hunt loop ends** (the service counts the rounds and says so in its
 answer; a `known` one is no major there). Then take these steps in order:
 check that the cause is in this change (a failure from infrastructure, a flaky
-check or code already on the main branch is not); split: merge the part that
+check or code already on the main branch is not; deal with that apart); split: merge the part that
 holds, and make the failing part its own task that starts from a table of its
 inputs and states, not from a patch; if the open findings share one cause,
-give that cause one targeted round; before any other repair round, write a
+give that cause one targeted round, once per change; before any other repair round, write a
 table of the failures, have it checked by someone who did not write the fixes,
 and fix the class, not the single finding; if that does not hold, redesign
 from the root cause. Ask the user only for the choices that are theirs:
