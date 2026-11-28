@@ -1419,10 +1419,11 @@ only evidence the hunt was real. Never paraphrase it into "all good".
 **Findings are shown by group, and only by group.** Every finding carries
 `group`, and a done answer that lists findings carries `groups`: the groups in
 the order to show them, each with its `count` and `finding_ids`. Show the
-findings group by group in that order, each group once, under the heading
-`review_report` prints for that group, with its count. A group that `groups`
-leaves out has no findings: show no heading for it. Read the group from the
-latest answer, never from memory: a verdict can move a finding.
+findings group by group in that order, each group once, under its heading,
+with its count. The `get_findings` tool description gives each group's heading
+by its token, and `review_report` prints the same headings in the same order. A
+group that `groups` leaves out has no findings: show no heading for it. Read the
+group from the latest answer, never from memory: a verdict can move a finding.
 
 A group is only where a finding is listed. It changes no severity, no blocking
 and no bill, and every finding in every group still gets a verdict (step 4),
@@ -1442,7 +1443,7 @@ say what a verdict does.
 | `likely_not` | One line each, with the `why` of its `second_read`. |
 
 A `group` this table does not list comes from a newer service: show its
-findings in full, under the heading `review_report` prints for it.
+findings in full, under its heading.
 
 **Beside a finding, in whatever group it is:**
 
@@ -1458,25 +1459,24 @@ findings in full, under the heading `review_report` prints for it.
 - `repeats`: the reviewers made this claim `count` times; the others are
   hidden. Say "said N times" beside it. It needs one answer.
 
-**Notes.** The `notes` group holds what names no failure on the code as it is.
-A finding marked `kind: "note"` is a `low` that names no input or state that
-goes wrong on the code as it is: hardening against something no caller does
-today, a latent risk, style, a suggestion. Docs findings delivered as `low` are
-listed there too, and so are the soft-class lows of the next paragraph. A note
-does not block the merge and is not charged. Judge it like any `low` (step 4);
-a verdict that raises one to `medium` or worse makes it a regular finding, and
-the next answer lists it under another group.
+**Notes.** A finding marked `kind: "note"` is a `low` that names no input or
+state that goes wrong on the code as it is: hardening against something no
+caller does today, a latent risk, style, a suggestion. A note does not block
+the merge and is not charged. Judge it like any `low` (step 4); a verdict that
+raises one to `medium` or worse makes it a regular finding, and the next answer
+lists it under another group.
 
 **Class lines, in the notes group only.** When `get_findings` carries
-`low_groups`, it lists lows by class (style, perf, dead code, defensive,
-cleanup, and other). In the `notes` group, the lows `low_groups` lists under
-one class are shown as one line: the class, then those of its `finding_ids`
-that the `notes` group also names, and how many those are, e.g.
-`style 7: f-1a2b, f-3c4d, …`. Only the two lists decide this. A finding's own
-`low_class` places nothing: a note or a docs finding that carries one keeps its
-own line. A low that `low_groups` lists and another group names is shown as
-that group's findings are. Each low still gets a verdict (step 4); open one in
-full when the user asks.
+`low_groups`, it lists lows that carry no `kind` by class: `other`, and the
+soft classes (style, perf, dead code, defensive, cleanup). In the `notes`
+group, the lows `low_groups` lists under one soft class are shown as one line:
+the class, how many of its `finding_ids` the `notes` group also names, and
+those ids, e.g. `style 7: f-1a2b, f-3c4d, …`; a class with none there gets no
+line. Only the two lists decide this: a note or a docs finding is in no class
+of `low_groups` and keeps its own line, whatever `low_class` it carries. A low
+that `low_groups` lists and another group names is shown as that group's
+findings are. Each low still gets a verdict (step 4); open one in full when the
+user asks.
 
 ### 4. Verify each finding honestly
 
