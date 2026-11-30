@@ -414,11 +414,14 @@ for m, n in tree:
 # The range's other side: a bare repository the range removes or changes, only
 # for the folders above a changed path. A gitlink there is no member: it has
 # no content in any tree, and its name would hide the files that replace it.
-# A folder that was a bare repository before the range: only its before-side
-# paths leave the diff, so files that replace it are still sent. The same for
-# a gitlink the range removes (no tree in either side holds its content).
+# A folder that was a bare repository before the range has no before side in
+# the diff. Gone from the sent tree: one exclude for the folder (no path under
+# it has an after side). Still a path there: KEPT, and the tree the diff starts
+# from is rewritten below, since a path exclude would hide what is there now
+# as well. A gitlink the range removes: one exclude (no tree holds its content).
 gone = set()
 GONE = []
+KEPT = []
 if frm != os.environ["OMB_EMPTY_TREE"]:
     cand = sorted(q for q in {q for n in changed for q in parents(n)} if not under(q, S))
     for i in range(0, len(cand), 200):
@@ -431,10 +434,7 @@ if frm != os.environ["OMB_EMPTY_TREE"]:
             if got.get(q + b"/HEAD") == b"blob" and got.get(q + b"/config") == b"blob":
                 gone.add(q)
 for q in sorted(gone):
-    if q in anyp:
-        GONE += [n for n in out("ls-tree", "-r", "-z", "--name-only", "--full-tree", frm, "--", os.fsdecode(q)).split(b"\0") if n]
-    else:
-        GONE.append(q)
+    (KEPT if q in anyp else GONE).append(q)
 for r in raw:
     if r[0].startswith(b":160000 ") and r[1] not in anyp:
         gone.add(r[1])
@@ -445,6 +445,37 @@ open(d + "/nest.z", "wb").write(b"".join(n + b"\0" for n in sorted(S)))
 open(d + "/nestpaths.z", "wb").write(b"".join(n + b"\0" for _, n in tree if under(n, S)))
 if b"." in S:
     sys.exit(5)  # the folder itself is a bare repository: the shell says so
+# The tree the diff starts from, without the changed names at or under a KEPT
+# folder: what is there now is then sent as new files, and nothing of the
+# folder's before side is (its old config, the old version of a changed file).
+# Rewritten in the bare repository, from the trees on the way to those names
+# (the listing above walked them, so a treeless clone has them); --missing, as
+# a partial clone lacks the before side's other objects, and none is read.
+def bare(args, data=None):
+    p = subprocess.run(["git", "--git-dir=" + d + "/g"] + args, env=ENV, input=data, stdout=subprocess.PIPE)
+    if p.returncode:
+        say("git could not list the trees")
+    return p.stdout
+def without(tree, drop):  # the id of `tree` without the paths in `drop`
+    below = {}
+    for p in drop:
+        if b"/" in p:
+            below.setdefault(p.split(b"/", 1)[0], set()).add(p.split(b"/", 1)[1])
+    rows = []
+    for r in bare(["ls-tree", "-z", tree]).split(b"\0"):
+        meta, _, name = r.partition(b"\t")
+        if not r or name in drop:
+            continue
+        if name in below:
+            meta = b"040000 tree " + without(os.fsdecode(meta.split(b" ")[2]), below[name])
+        rows.append(meta + b"\t" + name)
+    return bare(["mktree", "-z", "--missing"], b"".join(x + b"\0" for x in rows)).strip()
+drop = {n for n in changed if any(n == q or n.startswith(q + b"/") for q in KEPT)}
+if drop:
+    frm = os.fsdecode(without(frm, drop))
+    # The real repository reads the new tree from the bare one's object folder.
+    RENV["GIT_ALTERNATE_OBJECT_DIRECTORIES"] = os.pathsep.join(
+        [d + "/g/objects"] + [x for x in [RENV.get("GIT_ALTERNATE_OBJECT_DIRECTORIES")] if x])
 # The excludes: one per member at or above a changed path.
 NEST = [":(exclude,top,literal)" + os.fsdecode(q) for q in sorted({q for n in changed for q in [n] + list(parents(n)) if q in S} | set(GONE))]
 # 2. One prefetch of every blob the diff reads, in one request: git's diff

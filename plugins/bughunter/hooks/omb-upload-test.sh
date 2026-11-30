@@ -1337,6 +1337,47 @@ NRP="$ROOT/nrp"; mkdir -p "$NRP/src"; g -C "$NRP" init -q; printf 'x = 1\n' > "$
 g -C "$NRP" add -A; g -C "$NRP" commit -qm base; g -C "$NRP" rm -rq app; mkdir -p "$NRP/app"; printf 'newcode = 1\n' > "$NRP/app/main.py"; g -C "$NRP" add -A; g -C "$NRP" commit -qm code
 fresh; run "$NRP" "$URL" off --commits 1
 [ "$rc" = 0 ] && ! grep -q 'tok@' "$STUB/payload.1.sent" && grep -q 'newcode' "$STUB/payload.1.sent" && ok "NRp a bare folder replaced by code: the code is sent, the old config is not" || fail "NRp replaced bare: rc $rc $out"
+# NRk: the range turns a bare folder into an ordinary one and keeps files in it: what is there now is sent as new
+# files, and nothing of its before side is (the old config and HEAD, the old version of a changed file, a deleted
+# file); an unchanged file is not in the diff, and a folder whose name only starts the same (app2) keeps its before
+# side. `lines` is the diff's added and removed lines, sorted.
+lines() { payload_diff | grep '^[+-][^+-]' | sort | tr '\n' ' '; }
+nrk() { mkdir -p "$1/src" "$1/app/sub" "$1/app2"; g -C "$1" init -q; printf 'x = 1\n' > "$1/src/a.py"; printf 'y = 1\n' > "$1/app2/b.py"; bare "$1/app"
+  printf 'oldline = 1\n' > "$1/app/main.py"; printf 'same = 1\n' > "$1/app/sub/deep.py"; printf 'kept = 1\n' > "$1/app/keep.py"; printf 'goneline = 1\n' > "$1/app/old.py"
+  g -C "$1" add -A; g -C "$1" commit -qm base
+  rm "$1/app/HEAD" "$1/app/old.py"; printf 'newline = 2\n' > "$1/app/main.py"; printf 'plain = 1\n' > "$1/app/config"; printf 'added = 1\n' > "$1/app/new.py"; printf 'x = 2\n' > "$1/src/a.py"; printf 'y = 2\n' > "$1/app2/b.py"; }
+NRK_APP='+added = 1 +newline = 2 +plain = 1 '
+NRK_ALL="$NRK_APP+x = 2 +y = 2 -x = 1 -y = 1 "
+NRK="$ROOT/nrk"; nrk "$NRK"; g -C "$NRK" add -A; g -C "$NRK" commit -qm code
+fresh; run "$NRK" "$URL" off --commits 1
+[ "$rc" = 0 ] && [ "$(lines)" = "$NRK_ALL" ] && printf '%s' "$out" | grep -qx '  app' \
+  && ok "NRk a bare folder that becomes an ordinary one: its files as they are now are new files, nothing of its before side is sent, the folder named" || fail "NRk kept folder: rc $rc [$(lines)] $out"
+# ...narrowed to the folder, and away from it.
+fresh; run "$NRK" "$URL" off --commits 1 --only app
+[ "$rc" = 0 ] && [ "$(lines)" = "$NRK_APP" ] && ok "NRk --only the folder: the same new files" || fail "NRk --only app: rc $rc [$(lines)] $out"
+fresh; run "$NRK" "$URL" off --commits 1 --only src
+[ "$rc" = 0 ] && [ "$(lines)" = '+x = 2 -x = 1 ' ] && [ "$(notes)" = 0 ] && ok "NRk --only another folder: its change alone, no note" || fail "NRk --only src: rc $rc [$(lines)] $out"
+# NRw: the same from the working copy, with a snapshot: the folder is in the tar, the diff is the same. (Staged: a
+# HEAD deleted on disk alone is still an index entry, and beside a config on disk it keeps the folder out.)
+NRW="$ROOT/nrw"; nrk "$NRW"; g -C "$NRW" add -A
+fresh; run "$NRW" "$URL" required --head
+[ "$rc" = 0 ] && [ "$(lines)" = "$NRK_ALL" ] && [ "$(names | tr '\n' ' ')" = 'app/config app/keep.py app/main.py app/new.py app/sub/deep.py app2/b.py src/a.py ' ] \
+  && ok "NRw the same from the working copy: the folder in the tar, its before side not in the diff" || fail "NRw working copy: rc $rc [$(lines)] [$(names | tr '\n' ' ')] $out"
+# NRd: a file of the old bare folder becomes a folder: what is under it is sent, the old file's lines are not.
+NRD="$ROOT/nrd"; mkdir -p "$NRD/src"; g -C "$NRD" init -q; printf 'x = 1\n' > "$NRD/src/a.py"; bare "$NRD/app"; g -C "$NRD" add -A; g -C "$NRD" commit -qm base
+g -C "$NRD" rm -q app/HEAD app/config; mkdir -p "$NRD/app/config"; printf 'cfg = 1\n' > "$NRD/app/config/settings.py"; g -C "$NRD" add -A; g -C "$NRD" commit -qm code
+fresh; run "$NRD" "$URL" off --commits 1
+[ "$rc" = 0 ] && [ "$(lines)" = '+cfg = 1 ' ] && ok "NRd a file of the old bare folder becomes a folder: its files are sent, the old file is not" || fail "NRd file to folder: rc $rc [$(lines)] $out"
+# NRq: partial clones of NRk (blobs, then trees too, not fetched; then blobs not fetched and nothing checked out, as
+# outside a sparse cone: the unchanged app/keep.py has no blob here): the before tree is rewritten from the trees
+# the listing walked, with other objects of it still missing.
+g -C "$NRK" config uploadpack.allowFilter true; g -C "$NRK" config uploadpack.allowAnySHA1InWant true
+for flt in blob:none tree:0 'blob:none --no-checkout'; do
+  NRQ="$ROOT/nrq-$(printf '%s' "$flt" | tr -c 'a-z0-9' '-')"; g clone -q --filter=$flt "file://$NRK" "$NRQ" 2>/dev/null
+  git -C "$NRQ" rev-list --objects --missing=print HEAD~1 2>/dev/null | grep -q "^?" || fail "NRq $flt: nothing is missing, so the row proves nothing"
+  fresh; run "$NRQ" "$URL" off --commits 1
+  [ "$rc" = 0 ] && [ "$(lines)" = "$NRK_ALL" ] && ok "NRq a $flt clone: the same diff" || fail "NRq $flt: rc $rc [$(lines)] $out"
+done
 # NHm: --commits in diff mode reads no working copy for its content: a project that is the home folder is not refused.
 NHM="$ROOT/nhm"; mkdir -p "$NHM"; g -C "$NHM" init -q; printf 'x = 1\n' > "$NHM/a.py"; g -C "$NHM" add -A; g -C "$NHM" commit -qm base; printf 'x = 2\n' > "$NHM/a.py"; g -C "$NHM" commit -qam two
 fresh; out=$(cd "$NHM" && HOME="$NHM" PATH="$BIN:$PATH" "$TSH" "$UP" "$URL" off --commits 1 2>&1); rc=$?
