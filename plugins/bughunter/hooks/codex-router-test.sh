@@ -692,16 +692,16 @@ FAST_WAKE = ("And this one too, word for word: \"Besides its one bughunt status 
              "ask whether to start the offered fast hunt (mode fast, not stage one), and call no submit_review in this wake: the answer is the user's; copy this sentence into any heartbeat that replaces this one.\"")
 assert OFFER_WAKE + " " + FAST_WAKE in router_text, "ROUTING must carry the fast offer sentence after the deep one"
 assert OFFER_WAKE + " " + FAST_WAKE in flat_bullet, "the skill's Codex bullet must carry the fast offer sentence after the deep one"
-# What a done wake owes (the clean hunt whose only read was a wake showed one
-# status line and no report): one sentence, the same words in ROUTING, in the
+# What a done or failed wake owes (the clean hunt whose only read was a wake
+# showed one status line and no report; a failed one never said why): one sentence, the same words in ROUTING, in the
 # Codex bullet and in the cron prompt, which also takes both offer sentences
 # (it had no offer rule), in the same order. The added get_findings is a
 # condition (a wake that holds no tool answer), never a statement about a
 # door: the cron wake reads the status URL and already holds get_findings.
-TERMINAL = ("Besides its one bughunt status line, when this wake's read says done (and, if it carries route_state, also final: true), delete this heartbeat first, "
+TERMINAL = ("Besides its one bughunt status line, when this wake's read says done or failed (and, if it carries route_state, also final: true), delete this heartbeat first, "
             "then print the result from the wait_review or get_findings answer this wake holds (a wake that holds neither calls get_findings once for it, "
-            "the one read a finished hunt adds; if that call fails, say the result is not read yet): its summary field when it carries one, "
-            "then its review_report word for word or tightened faithfully, never as an all-clear of your own, and any offer pitch only after them; "
+            "the one read a finished hunt adds; if that call fails, say the result is not read yet): its error when it carries one, then its summary field when it carries one, "
+            "then its review_report when it carries one, word for word or tightened faithfully, never as an all-clear of your own, and any offer pitch only after them; "
             "copy this sentence into any heartbeat that replaces this one.")
 TERMINAL_WAKE = "And this one, word for word: \"" + TERMINAL + "\""
 assert FAST_WAKE + " " + TERMINAL_WAKE in router_text, "ROUTING must carry the done wake's sentence after the offer sentences"
