@@ -1401,7 +1401,8 @@ server's `deep_offer` once the user agrees.
 - A finished hunt's `get_findings` may carry `deep_offer`. May: when every deep slot is
   busy it is simply absent, and then there is nothing to offer – do not
   invent it, do not poll for one. When present, relay `pitch` (it names the
-  wait and the repo copy out loud) and ask once. With
+  wait and the repo copy out loud) and ask once. A wake that already printed
+  this `pitch` in this thread has asked: do not ask again. With
   `strength: "strong"` it is the server's recommendation for a wide change:
   say so, with its `reasons` as the pitch states them, and name `price_usd`
   in USD when present, with the pitch's own terms (it is charged only when it
@@ -1420,10 +1421,17 @@ server's `deep_offer` once the user agrees.
   `deep_offer`; `fast_offer_withheld` means there is none on this read).
   Show its `pitch` word for word as information (the price is in the pitch)
   and ask once: whether to run the `mode: "fast"` hunt it names is the user's
-  call. On a hunt with findings it comes only after every finding is judged:
+  call. A wake that already printed this `pitch` in this thread has asked: do
+  not ask again. On a hunt with findings it comes only after every finding is judged:
   once your `confirm_findings` call is answered, read `get_findings` once more
   for it. On yes, follow its `how`; never start that `mode: "fast"` hunt
   without that yes.
+- A yes to a pitch that a wake printed may reach a thread that does not hold
+  that offer: such a thread reads `get_findings` for that review once. When
+  the answer carries an offer with the same pitch, it is the offer the user
+  agreed to: follow its `how`. A different pitch is a new offer: show it and
+  ask. No offer on the answer, or a failed read, is said in one line as what
+  it is, and nothing is started.
 - **Pausing an offer.** When the user asks to stop being offered the deep
   hunt for a while ("not today", "not for a day"), or the mod sends you their
   "Not today", call `set_policy` with `snooze: {"deep": 24}` (it pauses the
