@@ -1818,6 +1818,76 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(lines.join('\n')).not.toContain('Other findings')
   })
 
+  test(`the findings card draws a second read's sentence under its finding and the first-reported severity of a low beside it on ${surface}`, async ($, on) => {
+    mock.store(on)
+    engine(on)
+    const doubt = 'A second read doubts this: the failing state cannot occur, see a.ts:12.'
+    const moved = 'A read of the change found the case handled at a.ts:30.'
+    const long = `A second read doubts this: ${'x'.repeat(300)}`
+    const f = (n: number, severity: string, title: string, more: object = {}) => ({ finding_id: `f_${n}`, severity, file: 'a.ts', line: n, title, ...more })
+    const answer = JSON.stringify({ ...JSON.parse(done), findings: [
+      f(1, 'high', 'Refund retried twice on timeout', { second_read: { says: 'doubted', why: doubt, at: 'a.ts:12' } }),
+      f(2, 'low', 'Cache key ignores the tenant', { reported_severity: 'medium', second_read: { says: 'likely_not_a_defect', why: moved, at: 'a.ts:30' } }),
+      f(3, 'low', 'A plain low'),
+      f(4, 'medium', 'Long doubt', { second_read: { says: 'doubted', why: long, at: null } }),
+      // A second read of a shape the plugin does not know draws nothing of it.
+      f(5, 'low', 'Unknown says', { second_read: { says: 'confirmed', why: 'never-5' } }),
+      f(6, 'low', 'Says in capitals', { second_read: { says: 'Doubted', why: 'never-6' } }),
+      f(7, 'low', 'Why is no string', { second_read: { says: 'doubted', why: ['never-7'] } }),
+      f(8, 'low', 'Why is empty', { second_read: { says: 'doubted', why: '' } }),
+      f(9, 'low', 'Read is a string', { second_read: 'doubted never-9' }),
+      f(10, 'low', 'Read is a list', { second_read: [{ says: 'doubted', why: 'never-10' }] }),
+      f(11, 'low', 'Read is null', { second_read: null }),
+      // The first-reported word is one of three, on a low only.
+      f(12, 'low', 'Was critical', { reported_severity: 'critical' }),
+      f(13, 'low', 'Was high', { reported_severity: 'high' }),
+      f(14, 'low', 'Was low', { reported_severity: 'low' }),
+      f(15, 'low', 'Was in capitals', { reported_severity: 'Medium' }),
+      f(16, 'low', 'Was a number', { reported_severity: 7 }),
+      f(17, 'low', 'Was a prototype key', { reported_severity: 'constructor' }),
+      f(18, 'low', 'Was a list', { reported_severity: ['medium'] }),
+      f(19, 'high', 'High with the word', { reported_severity: 'critical' })],
+      groups: [{ group: 'blocking', count: 3, finding_ids: ['f_1', 'f_4', 'f_19'] }, { group: 'lows', count: 15, finding_ids: [3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].map(n => `f_${n}`) },
+        { group: 'likely_not', count: 1, finding_ids: ['f_2'] }] })
+    const ui = await $.ui.mount({ plugin: 'bughunter', surface, component: 'ToolResult', requestId: 't1',
+      props: { tool_use_id: 't1', tool: GET, output: answer, isErrored: false } } as never)
+    const lines = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('\n').split('\n')
+    // The row of each finding (its line starts with the dot), with what follows the title; then every line that is no
+    // row: the place and the sentence right under it (under a plain row the next line is the next finding's place).
+    const rows = lines.filter(l => l.startsWith('●') && / f_\d+ /.test(l)).map(l => l.replace(/^● \w+\s+/, ''))
+    // (A nested Text is listed again on a line of its own: the dot with the severity, the label.)
+    const under = (title: string) => { const i = lines.findIndex(l => l.startsWith('●') && l.includes(title)); return lines.slice(i + 1).filter(l => !/^(●|\s+·)/.test(l)).slice(0, 2).map(l => l.trim()) }
+    expect({ labelled: rows.filter(r => r.includes('first reported')),
+      doubted: under('Refund retried twice on timeout'), moved: under('Cache key ignores the tenant'), long: under('Long doubt'), plain: under('A plain low'),
+      sentences: lines.filter(l => /second read|read of the change|never-/.test(l)).map(l => l.trim()),
+      headings: lines.filter(l => /^[A-Z][a-z ]+: \d+$/.test(l)) }).toEqual({
+      labelled: ['f_12  Was critical  · first reported critical', 'f_13  Was high  · first reported high', 'f_2  Cache key ignores the tenant  · first reported medium'],
+      doubted: ['a.ts:1', doubt], moved: ['a.ts:2', moved], long: ['a.ts:4', long.slice(0, 240)], plain: ['a.ts:3', 'a.ts:5'],
+      sentences: [doubt, long.slice(0, 240), moved],
+      headings: ['Blocking: 3', 'Other lows: 15', 'Likely not defects: 1'] })
+  })
+
+  test(`a low that carries a second read is never folded into a class line on ${surface}`, async ($, on) => {
+    mock.store(on)
+    engine(on)
+    const doubt = 'A second read doubts this: the task asks for this behaviour.'
+    const findings = [
+      { finding_id: 'f_1', severity: 'low', file: 'a.ts', line: 1, title: 'Rename the helper' },
+      { finding_id: 'f_2', severity: 'low', file: 'a.ts', line: 2, title: 'Doubted style low', second_read: { says: 'doubted', why: doubt, at: null } },
+      // A read of a shape the plugin does not know is no read: the low is folded as any other.
+      { finding_id: 'f_3', severity: 'low', file: 'a.ts', line: 3, title: 'Style low with a read off the list', second_read: { says: 'later', why: 'never' } }]
+    const low_groups = [{ class: 'style', count: 3, finding_ids: ['f_1', 'f_2', 'f_3'] }]
+    // In the notes group, and in the one list of an answer with no groups.
+    for (const groups of [[{ group: 'notes', count: 3, finding_ids: ['f_1', 'f_2', 'f_3'] }], undefined]) {
+      const ui = await $.ui.mount({ plugin: 'bughunter', surface, component: 'ToolResult', requestId: 't1',
+        props: { tool_use_id: 't1', tool: GET, output: JSON.stringify({ ...JSON.parse(done), findings, low_groups, groups }), isErrored: false } } as never)
+      const lines = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('\n').split('\n')
+      expect(lines.filter(l => /Doubted style low|second read|style \d|Rename|off the list/.test(l)).map(l => l.replace(/^● \w+\s+/, '').trim()), String(!!groups))
+        .toEqual(['f_2  Doubted style low', doubt, 'style 2: f_1, f_3'])
+      await ui.unmount()
+    }
+  })
+
   test(`a groups list that names nothing drawable leaves the card as one list on ${surface}`, async ($, on) => {
     mock.store(on)
     engine(on)

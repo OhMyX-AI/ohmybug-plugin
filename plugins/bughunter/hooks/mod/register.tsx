@@ -717,7 +717,8 @@ export const register: Register = on => {
         // with its ids, after the rows drawn in full (`other` among them). Only lows of `ids` are folded.
         const rowsOf = (ids: ReadonlySet<string>, soft: boolean) => {
           const some = found.filter(f => ids.has(f.id))
-          const classes = soft ? lowGroupsOf(body, new Set(some.filter(f => f.severity === 'low').map(f => f.id))) : []
+          // A low that carries a second read keeps its own row: a class line has no place for the read's sentence.
+          const classes = soft ? lowGroupsOf(body, new Set(some.filter(f => f.severity === 'low' && !f.read).map(f => f.id))) : []
           const folded = new Set(classes.flatMap(c => c.ids))
           return [
             ...some.filter(f => !folded.has(f.id)).map(f => (
@@ -725,10 +726,13 @@ export const register: Register = on => {
                 <Text>
                   <Text color={COLOR[f.severity]} dimColor={!COLOR[f.severity]}>● {f.severity.padEnd(8)}</Text>
                   {f.id}  {f.title}
+                  {f.first ? <Text dimColor>  · first reported {f.first}</Text> : null}
                   {/* The finding's bug species, a grey label at the line's end. */}
                   {f.species ? <Text dimColor>  · <Link href={f.species.url} label={f.species.name} /></Text> : null}
                 </Text>
                 {f.where ? <Text dimColor>{'           '}{f.where}</Text> : null}
+                {/* What a second read of the change said of it (a doubt, or why it is likely not a defect). */}
+                {f.read ? <Text dimColor>{'           '}{f.read}</Text> : null}
               </Box>
             )),
             ...classes.map(c => <Text><Text dimColor>● {'low'.padEnd(8)}</Text>{c.label} {c.ids.length}: {c.ids.join(', ')}</Text>),

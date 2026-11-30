@@ -57,7 +57,10 @@ export function speciesOf(v: unknown): Species | undefined {
   return { slug, name, url: BUGS + slug }
 }
 
-export type Finding = { id: string; severity: string; where: string; title: string; species?: Species }
+/** `read`: what a second read of the change said of the finding, the service's own sentence, cut. `first`: the severity
+ *  a finding delivered as low was first reported with. */
+export type Finding = { id: string; severity: string; where: string; title: string; species?: Species; read?: string; first?: string }
+const FIRST = ['critical', 'high', 'medium']
 
 export function findingsOf(body: Body): Finding[] {
   const list = Array.isArray(body.findings) ? body.findings : []
@@ -69,9 +72,15 @@ export function findingsOf(body: Body): Finding[] {
     const line = num(o.line)
     // The bug species the server filed against it.
     const species = speciesOf(o.species)
-    return [{ id, severity: (str(o.severity) ?? '?').toLowerCase(), title: str(o.title) ?? '',
+    const severity = (str(o.severity) ?? '?').toLowerCase()
+    // A second read is one of the two the service names, with its sentence; any other shape is no read.
+    const r = o.second_read && typeof o.second_read === 'object' ? (o.second_read as Body) : {}
+    const read = r.says === 'likely_not_a_defect' || r.says === 'doubted' ? str(r.why)?.slice(0, 240) : undefined
+    // The word is drawn from this list, never as sent, and only beside a low: it says what a low was before.
+    const first = severity === 'low' ? FIRST.find(w => w === o.reported_severity) : undefined
+    return [{ id, severity, title: str(o.title) ?? '',
       where: str(o.file) ? `${o.file}${line ? `:${line}` : ''}` : '',
-      ...(species ? { species } : {}) }]
+      ...(species ? { species } : {}), ...(read ? { read } : {}), ...(first ? { first } : {}) }]
   })
 }
 
