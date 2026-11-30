@@ -837,7 +837,7 @@ done
 # the scopes that replaced the ladder functions, ported row for row: a
 # repository with secret names at every depth, a staged file, a non-ASCII name,
 # from the root and a subfolder, and a folder with no git.
-dnames() { printf '%s\n' "$out" | sed -n '/^OhMyBug upload/,$p' | sed 1d | sed 's/ (new, untracked)$//' | sort | tr '\n' ' '; }
+dnames() { printf '%s\n' "$out" | sed -n '/^OhMyBug upload/,$p' | sed 1d | sed 's/ (new, untracked)$//' | LC_ALL=C sort | tr '\n' ' '; }
 dry() { fresh; run "$1" --dry-run off "${@:2}"; [ "$(calls)" = 0 ] || fail "--dry-run made a request"; }
 LD="$ROOT/t11/r"; mkdir -p "$LD"; g -C "$LD" init -q
 ( cd "$LD" && mkdir -p deploy sub secrets config/credentials src/solver
@@ -1216,7 +1216,7 @@ printf 'apiVersion: v1\n' > "$SF/conf/my-kubeconfig.yaml"; printf 'apiVersion: v
 printf 'def load(): pass\n' > "$SF/src/load.env.py"; printf 'package k\n' > "$SF/src/kubeconfig_loader.go"; printf 'pem\n' > "$SF/conf/deploy.pem"
 g -C "$SF" add -A; g -C "$SF" commit -qm base; printf 'x = 2\n' > "$SF/src/a.py"
 fresh; run "$SF" "$URL" required --head
-[ "$rc" = 0 ] && [ "$(names)" = "$(printf '%s\n' src/a.py src/kubeconfig_loader.go src/load.env.py | sort)" ] \
+[ "$rc" = 0 ] && [ "$(names)" = "$(printf '%s\n' src/a.py src/kubeconfig_loader.go src/load.env.py | LC_ALL=C sort)" ] \
   && ok "SF secret files: prod.env, Stage.ENV, my-kubeconfig.yaml, kube_config, .env.local out; load.env.py and kubeconfig_loader.go (source) in" \
   || fail "SF secret files: rc $rc [$(names | tr '\n' ' ')]"
 # The manifest counts both kinds: the five this rule takes out and the one (deploy.pem) only the secret list does.
@@ -1233,7 +1233,7 @@ fresh; run "$SFO" "$URL" required --head
 printf 'PASSWORD=changed\n' > "$SF/prod.env"; printf 'X=1\n' > "$SF/app.env.bak"; printf 'x: 1\n' > "$SF/conf/a-kubeconfig.yaml"; printf 'x = 1\n' > "$SF/src/tool.env.PY"
 printf 'PASSWORD=stage2\n' > "$SF/conf/Stage.ENV"; printf 'token: kc2\n' > "$SF/conf/kube_config"; printf 'def load(): return 2\n' > "$SF/src/load.env.py"
 fresh; run "$SF" "$URL" required --head
-[ "$rc" = 0 ] && [ "$(names)" = "$(printf '%s\n' src/a.py src/kubeconfig_loader.go src/load.env.py | sort)" ] \
+[ "$rc" = 0 ] && [ "$(names)" = "$(printf '%s\n' src/a.py src/kubeconfig_loader.go src/load.env.py | LC_ALL=C sort)" ] \
   && ! grep -q 'PASSWORD\|stage2\|kc2\|app.env.bak\|a-kubeconfig\|tool.env.PY' "$STUB/payload.1.sent" && grep -q 'load.env.py' "$STUB/payload.1.sent" && printf '%s' "$out" | grep -q 'Left out of the diff as secret-named: .*prod.env' \
   && ok "SF2 the rule on the diff too: prod.env, app.env.bak, a-kubeconfig.yaml, tool.env.PY out of tar and diff, named" \
   || fail "SF2 secret files in the diff: rc $rc [$(names | tr '\n' ' ')] $out"
@@ -1243,7 +1243,7 @@ fresh; run "$SF" "$URL" off --head prod.env
 g -C "$SF" checkout -q -- prod.env conf/Stage.ENV conf/kube_config src/load.env.py; rm -f "$SF/app.env.bak" "$SF/conf/a-kubeconfig.yaml" "$SF/src/tool.env.PY"
 # SF3: GIT_LITERAL_PATHSPECS in the caller's environment changes nothing.
 fresh; out=$(cd "$SF" && GIT_LITERAL_PATHSPECS=1 PATH="$BIN:$PATH" "$TSH" "$UP" "$URL" required --head 2>&1); rc=$?
-[ "$rc" = 0 ] && [ "$(names)" = "$(printf '%s\n' src/a.py src/kubeconfig_loader.go src/load.env.py | sort)" ] && ok "SF3 GIT_LITERAL_PATHSPECS=1 set: the same files left out" || fail "SF3 literal pathspecs: rc $rc [$(names | tr '\n' ' ')]"
+[ "$rc" = 0 ] && [ "$(names)" = "$(printf '%s\n' src/a.py src/kubeconfig_loader.go src/load.env.py | LC_ALL=C sort)" ] && ok "SF3 GIT_LITERAL_PATHSPECS=1 set: the same files left out" || fail "SF3 literal pathspecs: rc $rc [$(names | tr '\n' ' ')]"
 # The two copies of the source-extension list (the pack's case, the diff's regex) agree.
 sh_ext=$(grep -o 'case \$e in \*\.ts|[^)]*)' "$UP" | head -n 1 | sed 's/^case \$e in //; s/)$//' | tr '|' '\n' | sed 's/^\*\.//' | sort | tr '\n' ' ')
 py_ext=$(grep -o 'SOURCE = re.compile(rb"\\\.([^)]*)' "$UP" | sed 's/.*(//' | tr -d ')' | tr '|' '\n' | sort | tr '\n' ' ')
@@ -1377,14 +1377,36 @@ fresh; run "$NRK" "$URL" partial --commits 1
 # ...and when git cannot write the new tree: one sentence, nothing sent (never the diff from the old tree).
 NRF="$ROOT/nrf-git"; mkdir -p "$NRF"; printf '#!/bin/sh\nfor a; do [ "$a" = mktree ] && exit 1; done\nexec %s "$@"\n' "$(command -v git)" > "$NRF/git"; chmod +x "$NRF/git"
 fresh; out=$(cd "$NRK" && PATH="$NRF:$BIN:$PATH" "$TSH" "$UP" "$URL" off --commits 1 2>&1); rc=$?
-[ "$rc" = 1 ] && [ "$(calls)" = 0 ] && [ "$(printf '%s\n' "$out" | tail -n 1)" = "omb-upload: git could not list the trees; nothing was sent." ] \
+[ "$rc" = 1 ] && [ "$(calls)" = 0 ] && [ "$(printf '%s\n' "$out" | tail -n 1)" = "omb-upload: git could not rewrite the tree the diff starts from; nothing was sent." ] \
   && ok "NRk the tree cannot be rewritten: one sentence, exit 1, nothing sent" || fail "NRk rewrite fails: rc $rc $out"
-# NRw: the same from the working copy, with a snapshot: the folder is in the tar, the diff is the same. (Staged: a
-# HEAD deleted on disk alone is still an index entry, and beside a config on disk it keeps the folder out.)
+# ...and when ls-tree fails in the throwaway repository: the same, nothing sent.
+NRL="$ROOT/nrl-git"; mkdir -p "$NRL"; printf '#!/bin/sh\ng=; t=; for a; do case "$a" in --git-dir=*/g) g=1 ;; ls-tree) t=1 ;; esac; done\n[ "$g$t" = 11 ] && exit 1\nexec %s "$@"\n' "$(command -v git)" > "$NRL/git"; chmod +x "$NRL/git"
+fresh; out=$(cd "$NRK" && PATH="$NRL:$BIN:$PATH" "$TSH" "$UP" "$URL" off --commits 1 2>&1); rc=$?
+[ "$rc" = 1 ] && [ "$(calls)" = 0 ] && [ "$(printf '%s\n' "$out" | tail -n 1)" = "omb-upload: git could not rewrite the tree the diff starts from; nothing was sent." ] \
+  && ok "NRk ls-tree fails in the throwaway repository: one sentence, exit 1, nothing sent" || fail "NRk ls-tree fails: rc $rc $out"
+# ...and when ls-tree fails in the user's repository instead: the listing's own sentence.
+NRM="$ROOT/nrm-git"; mkdir -p "$NRM"; printf '#!/bin/sh\ng=; t=; for a; do case "$a" in --git-dir=*) g=1 ;; ls-tree) t=1 ;; esac; done\n[ "$g$t" = 1 ] && exit 1\nexec %s "$@"\n' "$(command -v git)" > "$NRM/git"; chmod +x "$NRM/git"
+fresh; out=$(cd "$NRK" && PATH="$NRM:$BIN:$PATH" "$TSH" "$UP" "$URL" off --commits 1 2>&1); rc=$?
+[ "$rc" = 1 ] && [ "$(calls)" = 0 ] && [ "$(printf '%s\n' "$out" | tail -n 1)" = "omb-upload: git could not list the trees; nothing was sent." ] \
+  && ok "NRk ls-tree fails in the user's repository: the listing's sentence, nothing sent" || fail "NRk user ls-tree fails: rc $rc $out"
+# NRe: a folder under the old bare folder whose only file changes: the rewrite leaves no empty folder behind (as git
+# writes trees), and the diff is the folder's files as they are now. Mutating the skip changes no diff: this row runs it.
+NRE="$ROOT/nre"; mkdir -p "$NRE/src" "$NRE/app/only"; g -C "$NRE" init -q; printf 'x = 1\n' > "$NRE/src/a.py"; bare "$NRE/app"; printf 'one = 1\n' > "$NRE/app/only/one.py"
+g -C "$NRE" add -A; g -C "$NRE" commit -qm base; g -C "$NRE" rm -q app/HEAD; printf 'one = 2\n' > "$NRE/app/only/one.py"; printf 'plain = 1\n' > "$NRE/app/config"; g -C "$NRE" add -A; g -C "$NRE" commit -qm code
+fresh; run "$NRE" "$URL" off --commits 1
+[ "$rc" = 0 ] && [ "$(lines)" = '+one = 2 +plain = 1 ' ] && ok "NRe a subfolder whose only file changes: its new version sent, nothing of the old" || fail "NRe empty subtree: rc $rc [$(lines)] $out"
+# NRw: the same from the working copy, with a snapshot: the folder is in the tar, the diff is the same (staged;
+# NRu below runs it unstaged).
 NRW="$ROOT/nrw"; nrk "$NRW"; g -C "$NRW" add -A
 fresh; run "$NRW" "$URL" required --head
 [ "$rc" = 0 ] && [ "$(lines)" = "$NRK_ALL" ] && [ "$(names | tr '\n' ' ')" = 'app/config app/keep.py app/main.py app/new.py app/sub/deep.py app2/b.py src/a.py ' ] \
   && ok "NRw the same from the working copy: the folder in the tar, its before side not in the diff" || fail "NRw working copy: rc $rc [$(lines)] [$(names | tr '\n' ' ')] $out"
+# NRu: the same, unstaged: the HEAD deleted on disk is still an index entry, and a folder needs both files on disk to
+# be a repository there: the same diff and tar as NRw, the folder not named as left out.
+NRU="$ROOT/nru"; nrk "$NRU"
+fresh; run "$NRU" "$URL" required --head
+[ "$rc" = 0 ] && [ "$(lines)" = "$NRK_ALL" ] && [ "$(names | tr '\n' ' ')" = 'app/config app/keep.py app/main.py app/new.py app/sub/deep.py app2/b.py src/a.py ' ] && ! printf '%s' "$out" | grep -qx '  app' \
+  && ok "NRu a HEAD deleted on disk but still in the index: the folder is no repository, its files in the tar" || fail "NRu index-only HEAD: rc $rc [$(lines)] [$(names | tr '\n' ' ')] $out"
 # NRd: a file of the old bare folder becomes a folder: what is under it is sent, the old file's lines are not.
 NRD="$ROOT/nrd"; mkdir -p "$NRD/src"; g -C "$NRD" init -q; printf 'x = 1\n' > "$NRD/src/a.py"; bare "$NRD/app"; g -C "$NRD" add -A; g -C "$NRD" commit -qm base
 g -C "$NRD" rm -q app/HEAD app/config; mkdir -p "$NRD/app/config"; printf 'cfg = 1\n' > "$NRD/app/config/settings.py"; g -C "$NRD" add -A; g -C "$NRD" commit -qm code

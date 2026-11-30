@@ -395,7 +395,8 @@ for n in disk:
         S.add(n[:-1])
     elif n == b"HEAD" or n.endswith(b"/HEAD"):
         b = n[:-5].rstrip(b"/")
-        if os.path.lexists(os.path.join(os.fsencode(top), b, b"config")):
+        # Both on disk: the listing also names index entries a deletion left.
+        if all(os.path.lexists(os.path.join(os.fsencode(top), b, x)) for x in (b"HEAD", b"config")):
             if b:
                 S.add(b)
             elif nogit == "1":
@@ -458,7 +459,7 @@ open(d + "/nestpaths.z", "wb").write(b"".join(n + b"\0" for _, n in tree if unde
 def bare(args, data=None):
     p = subprocess.run(["git", "--git-dir=" + d + "/g"] + args, env=ENV, input=data, stdout=subprocess.PIPE)
     if p.returncode:
-        say("git could not list the trees")
+        say("git could not rewrite the tree the diff starts from")
     return p.stdout
 def without(tree, drop):  # the id of `tree` without the paths in `drop`
     below = {}
@@ -474,7 +475,10 @@ def without(tree, drop):  # the id of `tree` without the paths in `drop`
         # has the names under it and not the file itself, which stays as it is
         # (the narrowed diff never reaches it).
         if name in below and meta.split(b" ")[1] == b"tree":
-            meta = b"040000 tree " + without(os.fsdecode(meta.split(b" ")[2]), below[name])
+            sub = without(os.fsdecode(meta.split(b" ")[2]), below[name])
+            if sub == os.fsencode(os.environ["OMB_EMPTY_TREE"]):
+                continue  # nothing left under it: no entry, as git itself writes trees
+            meta = b"040000 tree " + sub
         rows.append(meta + b"\t" + name)
     return bare(["mktree", "-z", "--missing"], b"".join(x + b"\0" for x in rows)).strip()
 drop = {n for n in changed if any(n == q or n.startswith(q + b"/") for q in KEPT)}
