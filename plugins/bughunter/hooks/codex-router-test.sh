@@ -902,11 +902,15 @@ for phrase in ("The same holds for the `mode: \"fast\"` hunt a lite or snap hunt
     assert phrase in flat_skill, phrase
 # A pitch a wake printed (the wake asks and ends; the thread that hears the answer holds no `how`, and its own later
 # read carries the same offer): one rule, the same words in ROUTING and in the skill, for the yes, the no and the
-# second ask. One read, no retry; a missing offer is reported as it is, never guessed at.
-ASKED = ("A pitch that a wake already printed for a review came with its question, so the question is asked: a later read of that review that carries the same "
-         "offer does not ask it again. When the user says yes, read get_findings for that review once and follow the how of the offer that answer carries, their "
-         "yes being the answer its how asks for; when the answer carries no such offer, or the read fails, say in one line that the offer is not on the review "
-         "now, with the reason the answer gives when it gives one, and start nothing. A no ends the offer for that review: do not raise it again.")
+# second ask. Scoped to such a pitch: a thread that read the offer itself holds its `how` and follows section 3b.
+# One read, no retry; a missing offer and a failed read are each reported as what they are. Showing the pitch
+# again when a read's next_step says so is not asking.
+ASKED = ("A pitch that a wake already printed for a review came with its question, so that question has been asked, and the asking that the offer's how calls "
+         "for is done: on a later read of that review that carries the same offer, show the pitch again if the read's next_step says to, but do not ask the "
+         "question again. When the user says yes to such a pitch, read get_findings for that review once: when the answer carries that offer, follow its how, "
+         "their yes being the answer it asks for; when it carries no such offer, say in one line that the offer is not on the review now, with the reason the "
+         "answer gives when it gives one; when the read fails, say that the offer could not be read; without the offer in hand, start nothing. A no ends the "
+         "offer for that review: do not ask about it again.")
 assert "never run fast and deep in parallel. " + ASKED + " A refusal of a deep-first request" in session_text, "ROUTING must carry the rule for a pitch a wake printed, after the offer rule"
 assert "without that yes. - " + ASKED + " - **Pausing an offer.**" in flat_skill, "the skill must carry the same rule after its two offer bullets"
 assert "Only start deep after the server returns deep_offer" not in session_text
