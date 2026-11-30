@@ -917,7 +917,7 @@ assert "without that yes. - " + ASKED_SKILL + " - **Pausing an offer.**" in flat
 assert flat_skill.count(ONCE) == 2, "both offer bullets, and nothing else, say that a wake of this review that printed the pitch has asked"
 assert "and ask once. " + ONCE + " With `strength: \"strong\"`" in flat_skill, "the deep offer bullet must carry it right after its ask-once"
 assert "is the user's call. " + ONCE + " On a hunt with findings the offer comes" in flat_skill, "the fast offer bullet must carry it right after its ask-once"
-# No offer carries a price field: its price is words in its pitch, and the skill names no other source for it.
+# The skill names the price as the pitch states it; the deep offer's `price` is that same sentence, for the mod's band.
 assert "say so, with its `reasons` as the pitch states them, and name the price the pitch states, with the pitch's own terms (it is charged only when" in flat_skill, "a strong offer names the price as its pitch states it"
 for gone in ("deep_offer.price_usd", "name `price_usd`"):
     assert gone not in flat_skill, "the skill must not read a price field no offer carries: " + gone

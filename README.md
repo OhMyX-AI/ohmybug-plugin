@@ -261,7 +261,7 @@ what happened.
 | Merge gate, secret scan, hunt records | yes | yes | yes |
 | Hunt status in the status line, a toast when a hunt finishes or asks for files | yes | — | — |
 | Band above the prompt when a tracked hunt finishes, fails or asks for files: the news only, no button; it goes once the agent reads the hunt or the next turn starts | yes | — | — |
-| Deep-hunt offer (the `deep_offer` of a tracked hunt's `get_findings`) as **Run deep hunt** — pressing it is your consent, sent to the server itself when the offer carries its button addresses (else asked of the agent) — **Not now**, which sends nothing, and **Not today**, which pauses the offer for 24 hours the same way | yes | — | — |
+| Deep-hunt offer (the `deep_offer` of a tracked hunt's `get_findings`) as **Run deep hunt** beside the offer's price — pressing it is your consent, sent to the server itself when the offer carries its button addresses (else asked of the agent) — **Not now**, which sends nothing, and **Not today**, which pauses the offer for 24 hours the same way | yes | — | — |
 | A merge the gate refused: the gate's own words in the band, no button; it goes when the next turn starts | yes | — | — |
 | Findings drawn as a card (`show the raw answer` keeps the original) | yes | — | — |
 | `/hunts` pane | yes | — | — |
@@ -309,7 +309,7 @@ Turn the mod off with
 | Tool | In | Out |
 |---|---|---|
 | `submit_review` | `diff`, `files[{path, content}]`, `meta{language?, base_branch?, repo?, ref?, pr_title?, pr_body?, ticket?}` (`ticket`: the task the change implements, read as the author's stated intent), `upload?` (send the payload out of band), `mode?` (`lite`, `snap` or `fast`; absent: fast, or a routed first step that may go on to fast, see above) | `{review_id, status, mode, hunt_mode, pending_verdicts[]}`; with `upload: true`, also `upload_url`, `snapshot` and, on a fast hunt, maybe `pack: "partial"` (`required`: POST the repository snapshot to `<upload_url>/repo` first, then `{diff, files}` to `upload_url`; with `pack: "partial"` the upload script posts a partial copy to `<upload_url>/repo?pack=partial`; `off`: diff mode, the payload alone) |
-| `get_findings` | `review_id` | `{status: running\|needs_files\|done\|failed, findings[{finding_id, severity, file, line?, title, failure_scenario, suggested_fix?, kind?, reported_severity?, second_read?}], groups[]? (a done answer with findings), low_groups?, review_report?, route_state?, deep_offer?, silent_bill?{at (null when unread), terms, billed?}}` |
+| `get_findings` | `review_id` | `{status: running\|needs_files\|done\|failed, findings[{finding_id, severity, file, line?, title, failure_scenario, suggested_fix?, kind?, reported_severity?, second_read?}], groups[]? (a done answer with findings), low_groups?, review_report?, route_state?, deep_offer?{pitch, price? (the price sentence the pitch ends with), strength}, silent_bill?{at (null when unread), terms, billed?}}` |
 | `provide_files` | `review_id`, `paths[]` (Claude Code: the plugin's hook reads them from disk) or `files[{path, content}]` | `{status, delivered}` |
 | `challenge_finding` (some keys only) | `finding_id`, `claim`, `evidence[{path, line?, note?}]` (at most 5) | `{outcome: WITHDRAWN\|DOWNGRADED_LOW\|HELD\|null, message, check?}` |
 | `confirm_findings` | `review_id`, `verdicts[{finding_id, verdict: REAL\|NOT_REAL\|UNCLEAR, reason, severity? (with REAL only), known?: {kind: deferred\|accepted, ref}}]` | `{confirmed, minor_confirmed, marked_known?, severity_ignored?, billed_usd, free_review_used, balance_usd, receipt_id}` |
