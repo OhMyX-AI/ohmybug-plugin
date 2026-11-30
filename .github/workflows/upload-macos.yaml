@@ -1,0 +1,51 @@
+name: Upload script on macOS
+
+# Its own workflow, run only when what it tests changes (#5370): hosted macOS
+# runners queue for up to GitHub's 15-minute acquire limit, and a change that
+# does not touch the script should not go red waiting for one. The Linux job
+# in ci.yaml still runs both tests on every change.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      # Every file the two tests or the script read at run time (the script loads
+      # omb_paths.py and omb_scan.py beside it). A file left out here would let a
+      # change to it skip macOS silently.
+      - plugins/bughunter/hooks/omb-upload.sh
+      - plugins/bughunter/hooks/omb-upload-test.sh
+      - plugins/bughunter/hooks/omb_paths.py
+      - plugins/bughunter/hooks/omb-paths-test.sh
+      - plugins/bughunter/hooks/omb_scan.py
+      - .github/workflows/upload-macos.yaml
+  push:
+    branches: [main]
+    paths:
+      # Every file the two tests or the script read at run time (the script loads
+      # omb_paths.py and omb_scan.py beside it). A file left out here would let a
+      # change to it skip macOS silently.
+      - plugins/bughunter/hooks/omb-upload.sh
+      - plugins/bughunter/hooks/omb-upload-test.sh
+      - plugins/bughunter/hooks/omb_paths.py
+      - plugins/bughunter/hooks/omb-paths-test.sh
+      - plugins/bughunter/hooks/omb_scan.py
+      - .github/workflows/upload-macos.yaml
+
+concurrency:
+  group: upload-macos-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  upload-macos:
+    name: Upload script on macOS
+    # The script's stated boundary includes macOS (bash 3.2, BSD tools).
+    runs-on: macos-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # The whole path is compared with the previous release's script, read from history.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: OMB_TEST_SKIP_SLOW=1 bash plugins/bughunter/hooks/omb-upload-test.sh
+      - run: bash plugins/bughunter/hooks/omb-paths-test.sh
