@@ -609,7 +609,7 @@ export const register: Register = on => {
     if (b.kind === 'deep') {
       // Pressing Run is the person's consent; Not now sends nothing; Not today pauses the offer for a day. With the
       // offer's own addresses a press goes to the server; without them (an older server) it is a chat message.
-      lead = `Deep hunt ${b.strong ? 'recommended' : 'offered'} for ${b.id}${b.price !== undefined ? ` (${b.price} USD, only if a real bug is confirmed)` : ''}: `
+      lead = `Deep hunt ${b.strong ? 'recommended' : 'offered'} for ${b.id}${b.price !== undefined ? ` (${b.price} USD, only if it reports a bug your agent does not reject)` : ''}: `
       actions = [
         <Button key="deep-yes" label="Run deep hunt" hotkey="1" variant="primary" onPress={async () => {
           // Closed before the request: a second press cannot happen while the first is in flight.

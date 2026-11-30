@@ -1269,7 +1269,8 @@ send them – the manifest keeps it auditable. If nothing can be sent, call
 ### Hunt modes: lite, snap, fast
 
 The first stage runs in one of three modes: `lite`, `snap` or `fast`. Each
-bills only when the user's verdicts confirm a real bug. Each mode's price is
+bills under the same rule as any hunt: a medium or worse bug confirmed real, or
+left unclear or unjudged past the review's deadline. Each mode's price is
 the `price_usd` that `get_balance` `modes` lists: quote that figure, never one
 from memory.
 

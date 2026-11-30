@@ -184,8 +184,10 @@ On a GitHub repository, `/bughunter:scan` hunts the code this repository changed
 GitHub and clones the repository on its side — nothing is uploaded from your
 machine — then runs a deep hunt (it can run long) over the window's changed
 code, and hands back one merged review that lists anything
-it did not read. Your agent verifies the findings like any hunt, and it is priced
-as a deep hunt: $12, or $24 on a wide change, only if a real bug is confirmed. It needs the OhMyBug GitHub App on that repository, runs once per
+it did not read. Your agent verifies the findings like any hunt. The start
+answer's `billing` says which rule the scan is on: a free scan per repository per
+period, or the deep hunt's price ($12, or $24 on a wide change) under the same
+rule as any hunt. It needs the OhMyBug GitHub App on that repository, runs once per
 repository per week, and is not a merge gate.
 
 ## What it does
