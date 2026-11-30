@@ -68,7 +68,7 @@ type BughunterHunt = {
  *  state the mod saw it move into, re-checked before any action. */
 type BughunterBand =
   | { kind: 'hunt'; id: string; state: BughunterHunt['state']; text: string }
-  | { kind: 'deep'; id: string; text: string; strong?: boolean; start?: string; snooze?: string }
+  | { kind: 'deep'; id: string; text: string; price?: string; strong?: boolean; start?: string; snooze?: string }
   | { kind: 'gate'; id?: string; text: string }
   | null
 
@@ -229,7 +229,12 @@ async function observe($: Engine, kind: string, input: Record<string, unknown>, 
     if (kind === 'get_findings' && next.state === 'done' && !routeOpen(next) && offer && typeof offer === 'object' && str(offer.pitch)) {
       // A strong offer is the server's recommendation, with its reasons and its price in the pitch.
       // Its own buttons when the server sends their addresses; an older server's offer keeps the chat buttons.
-      setBand($, { kind: 'deep', id, text: cut(str(offer.pitch)!, 280), strong: offer.strength === 'strong',
+      // #5371: the price is the pitch's last sentence, past the cut on a real pitch, so it gets its own line beside Run:
+      // the offer's `price` (that same sentence), or on an older server the pitch's last sentence once the cut would drop it.
+      const pitch = str(offer.pitch)!
+      const price = str(offer.price) ?? (pitch.length > 280 ? pitch.slice(pitch.lastIndexOf('. ', pitch.length - 2) + 2) : undefined)
+      const text = cut(price && pitch.endsWith(price) ? pitch.slice(0, -price.length).trimEnd() : pitch, 280)
+      setBand($, { kind: 'deep', id, text, price, strong: offer.strength === 'strong',
         start: buttonUrl(offer.start_url, next.statusUrl), snooze: buttonUrl(offer.snooze_url, next.statusUrl) })
     }
   } else if (kind === 'confirm_findings' && num(body.confirmed) !== undefined) {
@@ -638,6 +643,7 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column">
         <Text><Text color="red">OhMyBug</Text> {lead}{b.text}</Text>
+        {b.kind === 'deep' && b.price ? <Text>{b.price}</Text> : null}
         {actions.length ? <Box>{actions}</Box> : null}
       </Box>
     )

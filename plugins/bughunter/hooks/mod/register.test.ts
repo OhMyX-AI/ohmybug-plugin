@@ -1005,23 +1005,33 @@ test('the deep hunt buttons come only with deep_offer, and Not now sends nothing
   expect(await band($)).toBe('engine drawing')
 })
 
-test('a strong offer reads as a recommendation, a regular one as before; the price stays in the pitch', async ($, on) => {
+test('the band names the offer price beside Run, past the 280-character cut, on a strong and a regular offer', async ($, on) => {
   mock.clock(on)
   mock.store(on)
   mock.env(on, {})
-  // No offer carries a price field (the price is in the pitch), so the band adds no price of its own, sent or not.
-  const answers = [findingsWith({ deep_offer: { pitch: 'Wide change. It costs 12 USD.', strength: 'strong' } }), findingsWith({ deep_offer: { pitch: 'Go deep.', strength: 'regular' } }),
-    findingsWith({ deep_offer: { pitch: 'Priced.', strength: 'regular', price_usd: 24 } })]
+  // A pitch as long as the server's (#5371): the clean-pass lead alone is past 280 characters, and the price is the last sentence.
+  const lead = 'Clean fast pass - that is real, but it only saw the diff and the files the reviewers asked for. The bugs that survive a diff review are the ones that live outside it: a caller three modules away that still passes the old shape, a config the change silently invalidated, an invariant two files hold together.'
+  const price = 'It costs 12 USD, or 24 USD for a very wide change (one spread over many parts of the codebase), if your own agent confirms a real bug, or about an hour after the result if your agent leaves a medium or worse finding unrejected; $0 if every such finding is rejected as not a real bug.'
+  const pitch = `${lead} The deep hunt pulls o/r in on the server side and reviews the change against the whole codebase; it takes longer than the fast hunt. ${price}`
+  expect(pitch.indexOf(price)).toBeGreaterThan(280)
+  // The offer's own `price`, strong and regular; then an older server's offer with no `price`: its last sentence.
+  const answers = [findingsWith({ deep_offer: { pitch, price, strength: 'strong' } }), findingsWith({ deep_offer: { pitch, price, strength: 'regular' } }),
+    findingsWith({ deep_offer: { pitch, strength: 'regular' } }), findingsWith({ deep_offer: { pitch: 'Go deep.', strength: 'regular' } })]
   on('tool.call', { tool: GET }, async () => ({ result: { content: [] }, text: answers.shift()! }))
   world(on, JSON.stringify({ status: 'running' }))
   await $.session.start({ cwd: '/repo', surface: 'terminal' } as never)
   await $.tool.call({ tool: SUBMIT } as never)
-  await $.tool.call({ tool: GET, review_id: 'rev_1' } as never)
-  expect(await band($)).toContain('Deep hunt recommended for rev_1: Wide change. It costs 12 USD.')
+  for (const strong of [true, false, false]) {
+    await $.tool.call({ tool: GET, review_id: 'rev_1' } as never)
+    const drawn = await band($)
+    expect(drawn).toContain(`Deep hunt ${strong ? 'recommended' : 'offered'} for rev_1: Clean fast pass`)
+    expect(drawn).toContain(price)
+    expect(drawn.split(price)).toHaveLength(2)
+    expect(await buttons($)).toEqual(['deep-yes', 'deep-no', 'deep-snooze'])
+  }
+  // A short pitch fits whole: nothing is added.
   await $.tool.call({ tool: GET, review_id: 'rev_1' } as never)
   expect(await band($)).toContain('Deep hunt offered for rev_1: Go deep.')
-  await $.tool.call({ tool: GET, review_id: 'rev_1' } as never)
-  expect(await band($)).toContain('Deep hunt offered for rev_1: Priced.')
 })
 
 test('Run deep hunt sends the consent for the offered id', async ($, on) => {
