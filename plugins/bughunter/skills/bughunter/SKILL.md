@@ -1401,14 +1401,14 @@ server's `deep_offer` once the user agrees.
 - A finished hunt's `get_findings` may carry `deep_offer`. May: when every deep slot is
   busy it is simply absent, and then there is nothing to offer – do not
   invent it, do not poll for one. When present, relay `pitch` (it names the
-  wait and the repo copy out loud) and ask once. A wake that already printed
+  wait and the repo copy out loud) and ask once. A wake of this review that already printed
   this `pitch` in this thread has asked: do not ask again. With
   `strength: "strong"` it is the server's recommendation for a wide change:
   say so, with its `reasons` as the pitch states them, and name the price
   the pitch states, with the pitch's own terms (it is charged only when it
   reports a medium or worse bug that is confirmed real or, on a hunt that
   bills at its deadline, left unclear or unjudged past it). Do not soften it into a maybe, and do not add a
-  recommendation to a regular one. On a hunt with findings it comes only
+  recommendation to a regular one. On a hunt with findings the offer comes only
   after every finding is judged: once your `confirm_findings` call is
   answered (its `deep_next` says so too), read `get_findings` once more for it. Findings of the deep hunt
   marked `known_from` repeat one the fast hunt already confirmed: judge them
@@ -1421,13 +1421,15 @@ server's `deep_offer` once the user agrees.
   `deep_offer`; `fast_offer_withheld` means there is none on this read).
   Show its `pitch` word for word as information (the price is in the pitch)
   and ask once: whether to run the `mode: "fast"` hunt it names is the user's
-  call. A wake that already printed this `pitch` in this thread has asked: do
-  not ask again. On a hunt with findings it comes only after every finding is judged:
+  call. A wake of this review that already printed this `pitch` in this thread has asked: do
+  not ask again. On a hunt with findings the offer comes only after every finding is judged:
   once your `confirm_findings` call is answered, read `get_findings` once more
   for it. On yes, follow its `how`; never start that `mode: "fast"` hunt
   without that yes.
 - A yes to a pitch that a wake printed may reach a thread that does not hold
-  that offer: such a thread reads `get_findings` for that review once. When
+  that offer: such a thread reads `get_findings` for that review once, and when the
+  answer names a review that continues it (`continued_by`), reads that one
+  instead, once. When
   the answer carries an offer with the same pitch, it is the offer the user
   agreed to: follow its `how`. A different pitch is a new offer: show it and
   ask. No offer on the answer, or a failed read, is said in one line as what

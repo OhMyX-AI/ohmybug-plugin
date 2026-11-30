@@ -894,31 +894,34 @@ assert "likewise start the offered fast hunt (mode fast, not stage one) that a l
 flat_skill = " ".join(skill.split())
 for phrase in ("The same holds for the `mode: \"fast\"` hunt a lite or snap hunt's `fast_offer` names: only on the user's explicit yes.",
                "Show its `pitch` word for word as information (the price is in the pitch) and ask once: whether to run the `mode: \"fast\"` hunt it names is the user's call.",
-               "On a hunt with findings it comes only after every finding is judged: once your `confirm_findings` call is answered, read `get_findings` once more for it. On yes, follow its `how`; never start that `mode: \"fast\"` hunt without that yes.",
+               "On a hunt with findings the offer comes only after every finding is judged: once your `confirm_findings` call is answered, read `get_findings` once more for it. On yes, follow its `how`; never start that `mode: \"fast\"` hunt without that yes.",
                "The fast hunt a lite or snap hunt's `fast_offer` names is the exception: a `mode: \"fast\"` hunt started only through that offer's `how`.",
                "or the price a `deep_offer.pitch` or a `fast_offer.pitch` states differs, quote that one.",
                "`snooze: {\"deep\": 24}` (it pauses the `fast_offer` of a lite or snap hunt too)",
                "`deep_offer.how` or `fast_offer.how` is the current instruction"):
     assert phrase in flat_skill, phrase
 # A pitch a wake printed:
-# (1) the two offer bullets that order the asking say who has already asked (a wake that printed the pitch);
-# (2) a thread that hears the yes without holding the offer reads it once, and only the same pitch is the
+# (1) the two offer bullets that order the asking say who has already asked (a wake of this review that printed the
+# pitch), and each names the offer in its sentence about a hunt with findings;
+# (2) a thread that hears the yes without holding the offer reads that review once (and the review that continues
+# it, when the answer names one, once), and only the same pitch is the
 # offer agreed to: another pitch is a new offer, no offer or a failed read starts nothing. The same words in
 # ROUTING (plain) and in the skill (with its code formatting on the tool and the field).
-ASKED = ("A yes to a pitch that a wake printed may reach a thread that does not hold that offer: such a thread reads get_findings for that review once. When the "
+ASKED = ("A yes to a pitch that a wake printed may reach a thread that does not hold that offer: such a thread reads get_findings for that review once, and when the answer names a review that continues it (continued_by), reads that one instead, once. When the "
          "answer carries an offer with the same pitch, it is the offer the user agreed to: follow its how. A different pitch is a new offer: show it and ask. No "
          "offer on the answer, or a failed read, is said in one line as what it is, and nothing is started.")
-ONCE = "A wake that already printed this `pitch` in this thread has asked: do not ask again."
+ONCE = "A wake of this review that already printed this `pitch` in this thread has asked: do not ask again."
 assert "never run fast and deep in parallel. " + ASKED + " A refusal of a deep-first request" in session_text, "ROUTING must carry the rule for a yes to a pitch a wake printed, after the offer rule"
-ASKED_SKILL = ASKED.replace("reads get_findings for", "reads `get_findings` for").replace("follow its how.", "follow its `how`.")
+ASKED_SKILL = ASKED.replace("reads get_findings for", "reads `get_findings` for").replace("(continued_by)", "(`continued_by`)").replace("follow its how.", "follow its `how`.")
 assert "without that yes. - " + ASKED_SKILL + " - **Pausing an offer.**" in flat_skill, "the skill must carry the same rule, code formatted, after its two offer bullets"
-assert flat_skill.count(ONCE) == 2, "both offer bullets, and nothing else, say that a wake that printed the pitch has asked"
+assert flat_skill.count(ONCE) == 2, "both offer bullets, and nothing else, say that a wake of this review that printed the pitch has asked"
 assert "and ask once. " + ONCE + " With `strength: \"strong\"`" in flat_skill, "the deep offer bullet must carry it right after its ask-once"
-assert "is the user's call. " + ONCE + " On a hunt with findings" in flat_skill, "the fast offer bullet must carry it right after its ask-once"
+assert "is the user's call. " + ONCE + " On a hunt with findings the offer comes" in flat_skill, "the fast offer bullet must carry it right after its ask-once"
 # No offer carries a price field: its price is words in its pitch, and the skill names no other source for it.
 assert "say so, with its `reasons` as the pitch states them, and name the price the pitch states, with the pitch's own terms (it is charged only when" in flat_skill, "a strong offer names the price as its pitch states it"
 for gone in ("deep_offer.price_usd", "name `price_usd`"):
     assert gone not in flat_skill, "the skill must not read a price field no offer carries: " + gone
+assert "Do not soften it into a maybe, and do not add a recommendation to a regular one. On a hunt with findings the offer comes only after every finding is judged: once your `confirm_findings` call is answered (its `deep_next` says so too)" in flat_skill, "the deep offer bullet names the offer in its sentence about a hunt with findings"
 assert "Only start deep after the server returns deep_offer" not in session_text
 assert DEEP_MARK not in session_text
 # The full-repo alternative is pinned by a prompt with no other trigger word
