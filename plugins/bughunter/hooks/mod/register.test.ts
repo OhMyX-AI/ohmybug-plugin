@@ -1867,7 +1867,7 @@ for (const surface of ['terminal', 'desktop'] as const) {
       headings: ['Blocking: 3', 'Other lows: 15', 'Likely not defects: 1'] })
   })
 
-  test(`a low that carries a second read is never folded into a class line on ${surface}`, async ($, on) => {
+  test(`a low that carries a second read or a first-reported severity is never folded into a class line on ${surface}`, async ($, on) => {
     mock.store(on)
     engine(on)
     const doubt = 'A second read doubts this: the task asks for this behaviour.'
@@ -1875,15 +1875,19 @@ for (const surface of ['terminal', 'desktop'] as const) {
       { finding_id: 'f_1', severity: 'low', file: 'a.ts', line: 1, title: 'Rename the helper' },
       { finding_id: 'f_2', severity: 'low', file: 'a.ts', line: 2, title: 'Doubted style low', second_read: { says: 'doubted', why: doubt, at: null } },
       // A read of a shape the plugin does not know is no read: the low is folded as any other.
-      { finding_id: 'f_3', severity: 'low', file: 'a.ts', line: 3, title: 'Style low with a read off the list', second_read: { says: 'later', why: 'never' } }]
-    const low_groups = [{ class: 'style', count: 3, finding_ids: ['f_1', 'f_2', 'f_3'] }]
+      { finding_id: 'f_3', severity: 'low', file: 'a.ts', line: 3, title: 'Style low with a read off the list', second_read: { says: 'later', why: 'never' } },
+      // A class line has no place for the label either; a word off the list is no label, and that low is folded.
+      { finding_id: 'f_4', severity: 'low', file: 'a.ts', line: 4, title: 'Style low that was medium', reported_severity: 'medium' },
+      { finding_id: 'f_5', severity: 'low', file: 'a.ts', line: 5, title: 'Style low with a word off the list', reported_severity: 'low' }]
+    const ids = findings.map(f => f.finding_id)
+    const low_groups = [{ class: 'style', count: 5, finding_ids: ids }]
     // In the notes group, and in the one list of an answer with no groups.
-    for (const groups of [[{ group: 'notes', count: 3, finding_ids: ['f_1', 'f_2', 'f_3'] }], undefined]) {
+    for (const groups of [[{ group: 'notes', count: 5, finding_ids: ids }], undefined]) {
       const ui = await $.ui.mount({ plugin: 'bughunter', surface, component: 'ToolResult', requestId: 't1',
         props: { tool_use_id: 't1', tool: GET, output: JSON.stringify({ ...JSON.parse(done), findings, low_groups, groups }), isErrored: false } } as never)
       const lines = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('\n').split('\n')
-      expect(lines.filter(l => /Doubted style low|second read|style \d|Rename|off the list/.test(l)).map(l => l.replace(/^● \w+\s+/, '').trim()), String(!!groups))
-        .toEqual(['f_2  Doubted style low', doubt, 'style 2: f_1, f_3'])
+      expect(lines.filter(l => /^● .* f_\d |second read|style \d|Rename|off the list/.test(l)).map(l => l.replace(/^● \w+\s+/, '').trim()), String(!!groups))
+        .toEqual(['f_2  Doubted style low', doubt, 'f_4  Style low that was medium  · first reported medium', 'style 3: f_1, f_3, f_5'])
       await ui.unmount()
     }
   })

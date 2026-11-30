@@ -717,8 +717,9 @@ export const register: Register = on => {
         // with its ids, after the rows drawn in full (`other` among them). Only lows of `ids` are folded.
         const rowsOf = (ids: ReadonlySet<string>, soft: boolean) => {
           const some = found.filter(f => ids.has(f.id))
-          // A low that carries a second read keeps its own row: a class line has no place for the read's sentence.
-          const classes = soft ? lowGroupsOf(body, new Set(some.filter(f => f.severity === 'low' && !f.read).map(f => f.id))) : []
+          // A low that carries a second read or a first-reported severity keeps its own row: a class line has no
+          // place for the sentence or the label.
+          const classes = soft ? lowGroupsOf(body, new Set(some.filter(f => f.severity === 'low' && !f.read && !f.first).map(f => f.id))) : []
           const folded = new Set(classes.flatMap(c => c.ids))
           return [
             ...some.filter(f => !folded.has(f.id)).map(f => (
