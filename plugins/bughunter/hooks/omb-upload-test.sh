@@ -1341,7 +1341,7 @@ fresh; run "$NRP" "$URL" off --commits 1
 # files, and nothing of its before side is (the old config and HEAD, the old version of a changed file, a deleted
 # file); an unchanged file is not in the diff, and a folder whose name only starts the same (app2) keeps its before
 # side. `lines` is the diff's added and removed lines, sorted.
-lines() { payload_diff | grep '^[+-][^+-]' | sort | tr '\n' ' '; }
+lines() { payload_diff | grep '^[+-][^+-]' | LC_ALL=C sort | tr '\n' ' '; }
 nrk() { mkdir -p "$1/src" "$1/app/sub" "$1/app2"; g -C "$1" init -q; printf 'x = 1\n' > "$1/src/a.py"; printf 'y = 1\n' > "$1/app2/b.py"; bare "$1/app"
   printf 'oldline = 1\n' > "$1/app/main.py"; printf 'same = 1\n' > "$1/app/sub/deep.py"; printf 'kept = 1\n' > "$1/app/keep.py"; printf 'goneline = 1\n' > "$1/app/old.py"
   g -C "$1" add -A; g -C "$1" commit -qm base
@@ -1357,6 +1357,17 @@ fresh; run "$NRK" "$URL" off --commits 1 --only app
 [ "$rc" = 0 ] && [ "$(lines)" = "$NRK_APP" ] && ok "NRk --only the folder: the same new files" || fail "NRk --only app: rc $rc [$(lines)] $out"
 fresh; run "$NRK" "$URL" off --commits 1 --only src
 [ "$rc" = 0 ] && [ "$(lines)" = '+x = 2 -x = 1 ' ] && [ "$(notes)" = 0 ] && ok "NRk --only another folder: its change alone, no note" || fail "NRk --only src: rc $rc [$(lines)] $out"
+fresh; run "$NRK" "$URL" off --commits 1 --only app/main.py
+[ "$rc" = 0 ] && [ "$(lines)" = '+newline = 2 ' ] && ok "NRk --only one changed file of the folder: a new file" || fail "NRk --only app/main.py: rc $rc [$(lines)] $out"
+# ...as a partial copy: built from the same diff, the folder's changed files in it.
+fresh; run "$NRK" "$URL" partial --commits 1
+[ "$rc" = 0 ] && [ "$(lines)" = "$NRK_ALL" ] && [ "$(names | tr '\n' ' ')" = 'app/config app/main.py app/new.py app2/b.py src/a.py ' ] && printf '%s' "$out" | grep -q 'partial repository snapshot of HEAD: 5 of 7 files (5 of 5 changed' \
+  && ok "NRk partial: the partial copy holds the folder's changed files" || fail "NRk partial: rc $rc [$(lines)] [$(names | tr '\n' ' ')] $out"
+# ...and when git cannot write the new tree: one sentence, nothing sent (never the diff from the old tree).
+NRF="$ROOT/nrf-git"; mkdir -p "$NRF"; printf '#!/bin/sh\nfor a; do [ "$a" = mktree ] && exit 1; done\nexec %s "$@"\n' "$(command -v git)" > "$NRF/git"; chmod +x "$NRF/git"
+fresh; out=$(cd "$NRK" && PATH="$NRF:$BIN:$PATH" "$TSH" "$UP" "$URL" off --commits 1 2>&1); rc=$?
+[ "$rc" = 1 ] && [ "$(calls)" = 0 ] && [ "$(printf '%s\n' "$out" | tail -n 1)" = "omb-upload: git could not list the trees; nothing was sent." ] \
+  && ok "NRk the tree cannot be rewritten: one sentence, exit 1, nothing sent" || fail "NRk rewrite fails: rc $rc $out"
 # NRw: the same from the working copy, with a snapshot: the folder is in the tar, the diff is the same. (Staged: a
 # HEAD deleted on disk alone is still an index entry, and beside a config on disk it keeps the folder out.)
 NRW="$ROOT/nrw"; nrk "$NRW"; g -C "$NRW" add -A
@@ -1368,6 +1379,9 @@ NRD="$ROOT/nrd"; mkdir -p "$NRD/src"; g -C "$NRD" init -q; printf 'x = 1\n' > "$
 g -C "$NRD" rm -q app/HEAD app/config; mkdir -p "$NRD/app/config"; printf 'cfg = 1\n' > "$NRD/app/config/settings.py"; g -C "$NRD" add -A; g -C "$NRD" commit -qm code
 fresh; run "$NRD" "$URL" off --commits 1
 [ "$rc" = 0 ] && [ "$(lines)" = '+cfg = 1 ' ] && ok "NRd a file of the old bare folder becomes a folder: its files are sent, the old file is not" || fail "NRd file to folder: rc $rc [$(lines)] $out"
+# ...narrowed below the path that was a file: the old file is not in the narrowed listing and is left alone.
+fresh; run "$NRD" "$URL" off --commits 1 --only app/config/settings.py
+[ "$rc" = 0 ] && [ "$(lines)" = '+cfg = 1 ' ] && ok "NRd --only below the path that was a file: the new file is sent" || fail "NRd --only below: rc $rc [$(lines)] $out"
 # NRq: partial clones of NRk (blobs, then trees too, not fetched; then blobs not fetched and nothing checked out, as
 # outside a sparse cone: the unchanged app/keep.py has no blob here): the before tree is rewritten from the trees
 # the listing walked, with other objects of it still missing.

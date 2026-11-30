@@ -451,6 +451,8 @@ if b"." in S:
 # Rewritten in the bare repository, from the trees on the way to those names
 # (the listing above walked them, so a treeless clone has them); --missing, as
 # a partial clone lacks the before side's other objects, and none is read.
+# shortcut: two git calls per folder on the way to a dropped name, in this rare
+# branch only; one `mktree --batch` if such folders ever get deep or wide.
 def bare(args, data=None):
     p = subprocess.run(["git", "--git-dir=" + d + "/g"] + args, env=ENV, input=data, stdout=subprocess.PIPE)
     if p.returncode:
@@ -466,7 +468,10 @@ def without(tree, drop):  # the id of `tree` without the paths in `drop`
         meta, _, name = r.partition(b"\t")
         if not r or name in drop:
             continue
-        if name in below:
+        # A tree row only: with --only below a path that was a file, the listing
+        # has the names under it and not the file itself, which stays as it is
+        # (the narrowed diff never reaches it).
+        if name in below and meta.split(b" ")[1] == b"tree":
             meta = b"040000 tree " + without(os.fsdecode(meta.split(b" ")[2]), below[name])
         rows.append(meta + b"\t" + name)
     return bare(["mktree", "-z", "--missing"], b"".join(x + b"\0" for x in rows)).strip()
