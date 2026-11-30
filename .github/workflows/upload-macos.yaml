@@ -1,10 +1,12 @@
 name: Upload script on macOS
 
-# Its own workflow, run only when what it tests changes (#5370): hosted macOS
+# Its own workflow, run only when what it tests changes: hosted macOS
 # runners queue for up to GitHub's 15-minute acquire limit, and a change that
 # does not touch the script should not go red waiting for one. The Linux job
-# in ci.yaml still runs both tests on every change.
+# in ci.yaml still runs both tests on every change, and checks with
+# scripts/macos-paths-check.sh that both path lists name every file read.
 on:
+  workflow_dispatch:
   pull_request:
     types: [opened, synchronize, reopened]
     paths:

@@ -43,6 +43,8 @@ jobs:
       - run: bash plugins/bughunter/hooks/secret-scan-test.sh
       # The upload script with real git and a stubbed curl: what leaves, in what order, after which scan.
       - run: bash plugins/bughunter/hooks/omb-upload-test.sh
+      # The macOS workflow runs only on its listed paths; a file the script or its tests read must be listed.
+      - run: bash scripts/macos-paths-check.sh
       # The same rows with the script under bash (sh above is dash here).
       - run: OMB_TEST_SH=bash OMB_TEST_SKIP_SLOW=1 bash plugins/bughunter/hooks/omb-upload-test.sh
       # The partial copy's file list against the server rule's own lists.
