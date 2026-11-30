@@ -315,7 +315,7 @@ want = subprocess.run(["git", "-C", sys.argv[2], "diff", "--no-ext-diff", "--no-
 sys.exit(0 if sorted(p) == ["diff", "files"] and p["files"] == [] and p["diff"] == want and "+b" in want else 1)
 PY
 packed=$(tar -tzf "$STUB/repo.1.sent" | grep -vc '/$')
-grep -q "snapshot of $packed file" "$STUB/transcript" && grep -q 'diff 1 KB (1 file)' "$STUB/transcript" && grep -q 'and 24 more patterns' "$STUB/transcript" && ok "manifest: the counts" || fail "manifest counts ($packed): $(head -n 1 "$STUB/transcript")"
+grep -q "snapshot of $packed file" "$STUB/transcript" && grep -q 'diff 1 KB (1 file)' "$STUB/transcript" && grep -q 'and 24 more patterns, kubeconfig files and \*.env files), LFS' "$STUB/transcript" && ok "manifest: the counts" || fail "manifest counts ($packed): $(head -n 1 "$STUB/transcript")"
 first=$(sed -n 1p "$STUB/modes")
 fresh; run "$R" "$URL" required "$P"
 python3 - "$first" "$(sed -n 1p "$STUB/modes")" <<'PY' && ok "a private 0700 directory, files nobody else reads, removed, new per run" || fail "private directory"
@@ -1066,7 +1066,7 @@ fresh; out=$(cd "$PF" && PATH="$PYW:$BIN:$PATH" "$TSH" "$UP" "$URL" partial --he
   && ok "PP2 partial: the snapshot is exactly the list, and only its request carries ?pack=partial" || fail "PP2 partial: rc $rc [$(tarnames | tr '\n' ' ')] $(cat "$STUB/transcript")"
 grep -q "^CURL payload $URL\$" "$STUB/transcript" || fail "PP2 the payload door got a mark: $(cat "$STUB/transcript")"
 printf '%s' "$out" | grep -q '+ partial repository snapshot: 4 of 6 files (1 of 1 changed, 1 build manifest, 2 files that use the changed names), ' \
-  && printf '%s' "$out" | grep -q 'Left out: every other file, git-ignored files, submodules, 0 secret-named files' \
+  && printf '%s' "$out" | grep -q 'Left out: every other file, git-ignored files, submodules, 0 secret-named files (.env\*, \*.pem, \*.key and [0-9]* more patterns, kubeconfig files and \*.env files), LFS files' \
   && ok "PP2 ...the manifest says partial, N of M, by kind, and what is left out" || fail "PP2 manifest: $out"
 PSHA=$(sha "$STUB/repo.1.sent"); PLINE=$(printf '%s\n' "$out" | grep '^OhMyBug upload')
 : > "$ROOT/pathruns"
@@ -1183,8 +1183,10 @@ if git -C "$G" show 3186e5a:plugins/bughunter/hooks/omb-upload.sh > "$OLD/omb-up
   for sc in "--head" "--commits 1" "--all"; do
     fresh; out=$(cd "$PF" && PATH="$BIN:$PATH" "$TSH" "$OLD/omb-upload.sh" "$URL" required $sc 2>&1); o1=$out; s1=$(sha "$STUB/repo.1.sent"); p1=$(sha "$STUB/payload.1.sent"); q1=$(seq_); a1=$(argsof)
     fresh; run "$PF" "$URL" required $sc
+    # The one change since: the secret-named bracket also names the FILE rule's names.
+    out=$(printf '%s' "$out" | sed 's/ more patterns, kubeconfig files and \*\.env files)/ more patterns)/')
     [ "$out" = "$o1" ] && [ "$(sha "$STUB/repo.1.sent")" = "$s1" ] && [ "$(sha "$STUB/payload.1.sent")" = "$p1" ] && [ "$(seq_)" = "$q1" ] && [ "$(argsof)" = "$a1" ] \
-      && ok "PP14 required $sc: output, snapshot, payload and requests byte for byte as before" \
+      && ok "PP14 required $sc: output (but the secret-named bracket), snapshot, payload and requests byte for byte as before" \
       || fail "PP14 required $sc: out $([ "$out" = "$o1" ] && echo same || echo "[$out] / [$o1]"), snapshot $([ "$(sha "$STUB/repo.1.sent")" = "$s1" ] && echo same || echo differs), payload $([ "$(sha "$STUB/payload.1.sent")" = "$p1" ] && echo same || echo differs), requests [$(seq_)] / [$q1], args $([ "$(argsof)" = "$a1" ] && echo same || echo "[$(argsof)] / [$a1]")"
   done
 elif [ -n "${CI:-}" ]; then fail "PP14 the older script is not in this clone's history (CI fetches it: fetch-depth 0)"
@@ -1345,6 +1347,7 @@ NRP="$ROOT/nrp"; mkdir -p "$NRP/src"; g -C "$NRP" init -q; printf 'x = 1\n' > "$
 g -C "$NRP" add -A; g -C "$NRP" commit -qm base; g -C "$NRP" rm -rq app; mkdir -p "$NRP/app"; printf 'newcode = 1\n' > "$NRP/app/main.py"; g -C "$NRP" add -A; g -C "$NRP" commit -qm code
 fresh; run "$NRP" "$URL" off --commits 1
 [ "$rc" = 0 ] && ! grep -q 'tok@' "$STUB/payload.1.sent" && grep -q 'newcode' "$STUB/payload.1.sent" && ok "NRp a bare folder replaced by code: the code is sent, the old config is not" || fail "NRp replaced bare: rc $rc $out"
+! printf '%s\n' "$out" | grep -qx '  app' && ok "NRp ...and the folder whose code is sent is not named among the left-out repositories" || fail "NRp kept folder named as left out: $out"
 # NRk: the range turns a bare folder into an ordinary one and keeps files in it: what is there now is sent as new
 # files, and nothing of its before side is (the old config and HEAD, the old version of a changed file, a deleted
 # file); an unchanged file is not in the diff, and a folder whose name only starts the same (app2) keeps its before
@@ -1358,8 +1361,8 @@ NRK_APP='+added = 1 +newline = 2 +plain = 1 '
 NRK_ALL="$NRK_APP+x = 2 +y = 2 -x = 1 -y = 1 "
 NRK="$ROOT/nrk"; nrk "$NRK"; g -C "$NRK" add -A; g -C "$NRK" commit -qm code
 fresh; run "$NRK" "$URL" off --commits 1
-[ "$rc" = 0 ] && [ "$(lines)" = "$NRK_ALL" ] && printf '%s' "$out" | grep -qx '  app' \
-  && ok "NRk a bare folder that becomes an ordinary one: its files as they are now are new files, nothing of its before side is sent, the folder named" || fail "NRk kept folder: rc $rc [$(lines)] $out"
+[ "$rc" = 0 ] && [ "$(lines)" = "$NRK_ALL" ] && ! printf '%s' "$out" | grep -qx '  app' \
+  && ok "NRk a bare folder that becomes an ordinary one: its files as they are now are new files, nothing of its before side is sent, the folder not named as left out" || fail "NRk kept folder: rc $rc [$(lines)] $out"
 # ...narrowed to the folder, and away from it.
 fresh; run "$NRK" "$URL" off --commits 1 --only app
 [ "$rc" = 0 ] && [ "$(lines)" = "$NRK_APP" ] && ok "NRk --only the folder: the same new files" || fail "NRk --only app: rc $rc [$(lines)] $out"
@@ -1397,7 +1400,7 @@ printf 'old1 = 1\n' > "$NRV/vendor/app/sub/x.py"; printf 'old2 = 1\n' > "$NRV/ve
 g -C "$NRV" add -A; g -C "$NRV" commit -qm base
 rm "$NRV/vendor/app/HEAD" "$NRV/vendor/app/sub/in/z.py"; printf 'new1 = 2\n' > "$NRV/vendor/app/sub/x.py"; printf 'new2 = 2\n' > "$NRV/vendor/app/sub/in/y.py"; g -C "$NRV" add -A; g -C "$NRV" commit -qm code
 fresh; run "$NRV" "$URL" off --commits 1
-[ "$rc" = 0 ] && [ "$(lines)" = '+new1 = 2 +new2 = 2 ' ] && printf '%s' "$out" | grep -qx '  vendor/app' && ok "NRv an old bare folder below the top level: changed files at every depth are new files" || fail "NRv deep: rc $rc [$(lines)] $out"
+[ "$rc" = 0 ] && [ "$(lines)" = '+new1 = 2 +new2 = 2 ' ] && ! printf '%s' "$out" | grep -qx '  vendor/app' && ok "NRv an old bare folder below the top level: changed files at every depth are new files, the folder not named as left out" || fail "NRv deep: rc $rc [$(lines)] $out"
 # NRq: partial clones of NRk (blobs, then trees too, not fetched; then blobs not fetched and nothing checked out, as
 # outside a sparse cone: the unchanged app/keep.py has no blob here): the before tree is rewritten from the trees
 # the listing walked, with other objects of it still missing.
@@ -1467,6 +1470,8 @@ fresh; run "$NGB" --dry-run required --all
 fresh; run "$NGB" "$URL" off --all
 [ "$rc" = 1 ] && [ "$(calls)" = 0 ] && [ "$(printf '%s\n' "$out" | tail -n 1)" = "omb-upload: this folder is itself a bare repository (HEAD beside config); nothing was sent" ] \
   && ok "NGb ...in diff mode: its own sentence, exit 1, nothing sent" || fail "NGb top bare diff mode: rc $rc $out"
+! printf '%s\n' "$out" | grep -qx '  \.' && ! printf '%s\n' "$out" | grep -qF 'left out nested repositories' \
+  && ok "NGb ...with no note naming the folder as \".\" before the refusal" || fail "NGb top bare: a note before the refusal: $out"
 # The archive's pathspec list ends in the server's spare repeat of its first secret exclude.
 grep -q "set -- \"\$@\" ':(exclude,icase,glob)\*\*/.env\*'" "$UP" && ok "the archive list ends in the spare .env* exclude" || fail "no spare exclude"
 # ...and the secret excludes are built once in the pack: the nothing-left check and the archive read the same list.

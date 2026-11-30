@@ -439,12 +439,14 @@ for r in raw:
     if r[0].startswith(b":160000 ") and r[1] not in anyp:
         gone.add(r[1])
         GONE.append(r[1])
-if S or gone:
-    sys.stderr.write(os.environ["SNAPSHOT_NESTED_NOTE"] + "\n" + "".join("  " + clean1(n) + "\n" for n in sorted(S | gone)))
-open(d + "/nest.z", "wb").write(b"".join(n + b"\0" for n in sorted(S)))
-open(d + "/nestpaths.z", "wb").write(b"".join(n + b"\0" for _, n in tree if under(n, S)))
 if b"." in S:
-    sys.exit(5)  # the folder itself is a bare repository: the shell says so
+    sys.exit(5)  # the folder itself is a bare repository: the shell says so, and no note lists "." before it
+# Left out: the members and what the excludes take; a KEPT folder is not left
+# out (what is in it now is sent).
+left = sorted(S | (gone - set(KEPT)))
+if left:
+    sys.stderr.write(os.environ["SNAPSHOT_NESTED_NOTE"] + "\n" + "".join("  " + clean1(n) + "\n" for n in left))
+open(d + "/nestpaths.z", "wb").write(b"".join(n + b"\0" for _, n in tree if under(n, S)))
 # The tree the diff starts from, without the changed names at or under a KEPT
 # folder: what is there now is then sent as new files, and nothing of the
 # folder's before side is (its old config, the old version of a changed file).
@@ -708,7 +710,8 @@ pack() (
   for q in $OMB_SECRETS; do set -- "$@" ":(exclude,icase,glob)**/$q" ":(exclude,icase,glob)**/$q/**"; done
   set +f
   git ls-files -- "$@" ':(exclude,literal).gitmodules' ':(exclude,literal).gitignore' ':(exclude,literal).gitattributes' > "$k/e"
-  [ -s "$k/e" ] || exit 5  # run_pack says why, as the last line
+  # Nothing left: a marker, not an exit status (any failed step exits non-zero); run_pack says why.
+  [ -s "$k/e" ] || { : > "$k/empty"; exit 1; }
   t=$(git $s write-tree); printf '%s\n' "$t" > "$k/t"
   [ -z "$partial" ] || pre "$t"  # what the index holds beyond HEAD; no request when nothing is missing
   c=$(GIT_AUTHOR_NAME=omb GIT_AUTHOR_EMAIL=omb GIT_AUTHOR_DATE='946684800 +0000' GIT_COMMITTER_NAME=omb GIT_COMMITTER_EMAIL=omb GIT_COMMITTER_DATE='946684800 +0000' git commit-tree --no-gpg-sign -m omb "$t")
@@ -749,7 +752,7 @@ run_pack() {
   set +e
   pack "$d/k" "$d/drop"; rc=$?
   set -e
-  if [ "$rc" = 5 ]; then
+  if [ "$rc" != 0 ] && [ -e "$d/k/empty" ]; then
     [ -s "$d/drop" ] || die "$SNAPSHOT_EMPTY"
     die "omb-upload: nothing is left to pack once the files with a credential match are left out ($(tr '\001-\037\177' '?' < "$d/drop" | tr '\0' '\n' | sed '/^$/d' | awk 'NR > 1 { printf ", " } { printf "%s", $0 }')); remove or redact the credentials, then run the same command again; nothing was sent"
   fi
@@ -824,7 +827,7 @@ snapline() {
     packed=$(cat "$d/count")
     printf ' + repository snapshot%s of %s, %s packed. Left out: git-ignored files, submodules, %s' "$snapof" "$(files "$packed")" "$size" "$(files "$((total - packed + nx))" secret-named)"
   fi
-  printf ' (.env*, *.pem, *.key and %s more patterns), LFS content (pointers only)' "$((npat - 3))"
+  printf ' (.env*, *.pem, *.key and %s more patterns, kubeconfig files and *.env files), LFS content (pointers only)' "$((npat - 3))"
   if [ "$nogit" = 1 ]; then printf '; folder without git: top-level dot-folders, node_modules, __pycache__ and build output also left out'; fi
   if [ "$snap" = partial ]; then
     if [ "$scope" = commits ]; then whole='the whole snapshot of HEAD'; else whole='the whole working copy'; fi
@@ -847,7 +850,7 @@ partline() {
   printf ' + partial repository snapshot%s: %s of %s (%s of %s changed, %s, %s), %s packed. Left out: every other file, git-ignored files, submodules' \
     "$snapof" "$packed" "$(files "$total")" "$nhead" "$nchanged" "$man" "$callers" "$size"
   if [ "$scan_off" = 1 ]; then printf ', secret-named files'; else printf ', %s' "$(files "$((inpart - packed))" secret-named)"; fi
-  printf ' (.env*, *.pem, *.key and %s more patterns), LFS files' "$((npat - 3))"
+  printf ' (.env*, *.pem, *.key and %s more patterns, kubeconfig files and *.env files), LFS files' "$((npat - 3))"
 }
 
 # One request per door, no retry and no overall time limit: the server's own
