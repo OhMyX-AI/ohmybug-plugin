@@ -15,8 +15,9 @@ their word: never on your own initiative for code nobody asked to review.
 OhMyBug is a cloud service: it reviews a diff with an orchestrated fleet of
 adversarial reviewers on its own models and returns findings. This agent then
 verifies each finding against the local codebase and reports verdicts.
-Billing is flat per review whose verdicts confirm at least one real major
-bug – no matter how many: 4 USD for a fast hunt (a lite or snap hunt: the
+Billing is flat per review with at least one major bug that is confirmed
+real or, as step 4 says, left unclear or unjudged past the hunt's deadline –
+no matter how many: 4 USD for a fast hunt (a lite or snap hunt: the
 price `get_balance` `modes` lists, see "Hunt modes" below); 12 USD for a deep hunt, 24 USD for a deep
 hunt over a wide change (11 or more folder chunks). The server is the
 authority on prices: when `get_balance` `modes` or `prices`, a
@@ -1370,8 +1371,9 @@ server's `deep_offer` once the user agrees.
   wait and the repo copy out loud) and ask once. With
   `strength: "strong"` it is the server's recommendation for a wide change:
   say so, with its `reasons` as the pitch states them, and name `price_usd`
-  in USD when present, with the pitch's own terms (nothing is charged unless
-  a real bug is confirmed). Do not soften it into a maybe, and do not add a
+  in USD when present, with the pitch's own terms (it is charged only when it
+  reports a medium or worse bug that is confirmed real or, as step 4 says,
+  left unclear or unjudged past the hunt's deadline). Do not soften it into a maybe, and do not add a
   recommendation to a regular one. On a hunt with findings it comes only
   after every finding is judged: once your `confirm_findings` call is
   answered (its `deep_next` says so too), read `get_findings` once more for it. Findings of the deep hunt
