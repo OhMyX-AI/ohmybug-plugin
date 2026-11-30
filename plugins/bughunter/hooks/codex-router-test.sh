@@ -900,19 +900,20 @@ for phrase in ("The same holds for the `mode: \"fast\"` hunt a lite or snap hunt
                "`snooze: {\"deep\": 24}` (it pauses the `fast_offer` of a lite or snap hunt too)",
                "`deep_offer.how` or `fast_offer.how` is the current instruction"):
     assert phrase in flat_skill, phrase
-# A pitch a wake printed (the wake asks and ends; the thread that hears the answer holds no `how`, and its own later
-# read carries the same offer): one rule, the same words in ROUTING and in the skill, for the yes, the no and the
-# second ask. Scoped to such a pitch: a thread that read the offer itself holds its `how` and follows section 3b.
-# One read, no retry; a missing offer and a failed read are each reported as what they are. Showing the pitch
-# again when a read's next_step says so is not asking.
-ASKED = ("A pitch that a wake already printed for a review came with its question, so that question has been asked, and the asking that the offer's how calls "
-         "for is done: on a later read of that review that carries the same offer, show the pitch again if the read's next_step says to, but do not ask the "
-         "question again. When the user says yes to such a pitch, read get_findings for that review once: when the answer carries that offer, follow its how, "
-         "their yes being the answer it asks for; when it carries no such offer, say in one line that the offer is not on the review now, with the reason the "
-         "answer gives when it gives one; when the read fails, say that the offer could not be read; without the offer in hand, start nothing. A no ends the "
-         "offer for that review: do not ask about it again.")
-assert "never run fast and deep in parallel. " + ASKED + " A refusal of a deep-first request" in session_text, "ROUTING must carry the rule for a pitch a wake printed, after the offer rule"
-assert "without that yes. - " + ASKED + " - **Pausing an offer.**" in flat_skill, "the skill must carry the same rule after its two offer bullets"
+# A pitch a wake printed. Two small rules instead of one that argues with the others:
+# (1) the two offer bullets that order the asking say who has already asked (a wake that printed the pitch);
+# (2) a thread that hears the yes without holding the offer reads it once, and only the same pitch is the
+# offer agreed to: another pitch is a new offer, no offer or a failed read starts nothing. The same words in
+# ROUTING and in the skill, which keeps its code formatting (compared with the backticks removed).
+ASKED = ("A yes to a pitch that a wake printed may reach a thread that does not hold that offer: such a thread reads get_findings for that review once. When the "
+         "answer carries an offer with the same pitch, it is the offer the user agreed to: follow its how. A different pitch is a new offer: show it and ask. No "
+         "offer on the answer, or a failed read, is said in one line as what it is, and nothing is started.")
+ONCE = "A wake that already printed this `pitch` in this thread has asked: do not ask again."
+assert "never run fast and deep in parallel. " + ASKED + " A refusal of a deep-first request" in session_text, "ROUTING must carry the rule for a yes to a pitch a wake printed, after the offer rule"
+assert "without that yes. - " + ASKED + " - **Pausing an offer.**" in flat_skill.replace("`", ""), "the skill must carry the same rule after its two offer bullets"
+assert flat_skill.count(ONCE) == 2, "both offer bullets, and nothing else, say that a wake that printed the pitch has asked"
+assert "and ask once. " + ONCE + " With `strength: \"strong\"`" in flat_skill, "the deep offer bullet must carry it right after its ask-once"
+assert "is the user's call. " + ONCE + " On a hunt with findings it comes only after every finding is judged: once your `confirm_findings` call is answered, read `get_findings` once more for it. On yes, follow its `how`" in flat_skill, "the fast offer bullet must carry it right after its ask-once"
 assert "Only start deep after the server returns deep_offer" not in session_text
 assert DEEP_MARK not in session_text
 # The full-repo alternative is pinned by a prompt with no other trigger word
