@@ -1520,7 +1520,7 @@ user asks.
 ### 4. Verify each finding honestly
 
 For every finding: open the referenced files, trace the failure scenario the
-finding describes, and decide. A `second_read` (step 3) is that read's claim,
+finding describes, and decide. A `second_read` (step 3c) is that read's claim,
 not a proof: open the place it names, when it names one, before you rely on
 it, and judge the
 finding like any other; your `REAL` overrules it.
