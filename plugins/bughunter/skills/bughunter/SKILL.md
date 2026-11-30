@@ -346,8 +346,9 @@ nothing and say nothing about it. Then answer what the user asked.
    nothing and stop. If its `policy.intro.version` is 1 or more and this is
    not `/bughunter:setup`, run `bash '<skill_dir>/../../hooks/intro.sh' done`,
    say nothing and stop: the setup ran on another machine.
-2. Say, as plain text: "OhMyBug hunts bugs in your changes in the cloud. You
-   pay only when a real bug is found: a clean change costs nothing. Four quick
+2. Say, as plain text: "OhMyBug hunts bugs in your changes in the cloud. A
+   clean change costs nothing; a hunt is charged when it finds a medium or
+   worse bug that your agent does not reject as not real. Four quick
    questions set your defaults; change them any time with /bughunter:setup or
    on ohmybug.ai/me/policy." Add "Your first hunt that finds a bug costs
    nothing." only when `get_balance` shows one still free.

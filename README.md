@@ -11,10 +11,11 @@
 
 [![OhMyBug: a cloud bug hunt for your coding agent's changes](https://ohmybug.ai/og.png)](https://ohmybug.ai)
 
-We find the bugs your Claude Code missed. You pay only when your own Claude
-confirms real bugs: $4 per bug-finding review (however many bugs it
-holds), $12 for a deep hunt you choose ($24 on a wide change), minor findings
-free, first review free.
+We find the bugs your Claude Code missed. A review is charged only when it
+reports a medium or worse bug that your own Claude does not reject: confirmed
+real, judged unclear, or left without a verdict past the review's deadline.
+$4 per such review (however many bugs it holds), $12 for a deep hunt you
+choose ($24 on a wide change), minor findings free, first review free.
 
 - **Lite review** and **snap review**: the price `get_balance` lists, where the service runs them
 - **Fast review** · $4 · finds 76.5% of known bugs on our [OMBench](https://ohmybug.ai/bench/) benchmark, where a typical fast review takes 1.9 min
