@@ -68,7 +68,7 @@ type BughunterHunt = {
  *  state the mod saw it move into, re-checked before any action. */
 type BughunterBand =
   | { kind: 'hunt'; id: string; state: BughunterHunt['state']; text: string }
-  | { kind: 'deep'; id: string; text: string; strong?: boolean; price?: number; start?: string; snooze?: string }
+  | { kind: 'deep'; id: string; text: string; strong?: boolean; start?: string; snooze?: string }
   | { kind: 'gate'; id?: string; text: string }
   | null
 
@@ -227,9 +227,9 @@ async function observe($: Engine, kind: string, input: Record<string, unknown>, 
     // The deep offer comes in the answer for this tracked hunt, and only there.
     const offer = body.deep_offer as Record<string, unknown> | undefined
     if (kind === 'get_findings' && next.state === 'done' && !routeOpen(next) && offer && typeof offer === 'object' && str(offer.pitch)) {
-      // A strong offer is the server's recommendation, with its reasons in the pitch; the price is the server's quote.
+      // A strong offer is the server's recommendation, with its reasons and its price in the pitch.
       // Its own buttons when the server sends their addresses; an older server's offer keeps the chat buttons.
-      setBand($, { kind: 'deep', id, text: cut(str(offer.pitch)!, 280), strong: offer.strength === 'strong', price: num(offer.price_usd),
+      setBand($, { kind: 'deep', id, text: cut(str(offer.pitch)!, 280), strong: offer.strength === 'strong',
         start: buttonUrl(offer.start_url, next.statusUrl), snooze: buttonUrl(offer.snooze_url, next.statusUrl) })
     }
   } else if (kind === 'confirm_findings' && num(body.confirmed) !== undefined) {
@@ -609,7 +609,7 @@ export const register: Register = on => {
     if (b.kind === 'deep') {
       // Pressing Run is the person's consent; Not now sends nothing; Not today pauses the offer for a day. With the
       // offer's own addresses a press goes to the server; without them (an older server) it is a chat message.
-      lead = `Deep hunt ${b.strong ? 'recommended' : 'offered'} for ${b.id}${b.price !== undefined ? ` (${b.price} USD, only if it reports a bug your agent does not reject)` : ''}: `
+      lead = `Deep hunt ${b.strong ? 'recommended' : 'offered'} for ${b.id}: `
       actions = [
         <Button key="deep-yes" label="Run deep hunt" hotkey="1" variant="primary" onPress={async () => {
           // Closed before the request: a second press cannot happen while the first is in flight.

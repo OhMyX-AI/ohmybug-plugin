@@ -896,7 +896,7 @@ for phrase in ("The same holds for the `mode: \"fast\"` hunt a lite or snap hunt
                "Show its `pitch` word for word as information (the price is in the pitch) and ask once: whether to run the `mode: \"fast\"` hunt it names is the user's call.",
                "On a hunt with findings it comes only after every finding is judged: once your `confirm_findings` call is answered, read `get_findings` once more for it. On yes, follow its `how`; never start that `mode: \"fast\"` hunt without that yes.",
                "The fast hunt a lite or snap hunt's `fast_offer` names is the exception: a `mode: \"fast\"` hunt started only through that offer's `how`.",
-               "or the price a `fast_offer.pitch` states differs, quote that one.",
+               "or the price a `deep_offer.pitch` or a `fast_offer.pitch` states differs, quote that one.",
                "`snooze: {\"deep\": 24}` (it pauses the `fast_offer` of a lite or snap hunt too)",
                "`deep_offer.how` or `fast_offer.how` is the current instruction"):
     assert phrase in flat_skill, phrase
@@ -915,6 +915,10 @@ assert "without that yes. - " + ASKED_SKILL + " - **Pausing an offer.**" in flat
 assert flat_skill.count(ONCE) == 2, "both offer bullets, and nothing else, say that a wake that printed the pitch has asked"
 assert "and ask once. " + ONCE + " With `strength: \"strong\"`" in flat_skill, "the deep offer bullet must carry it right after its ask-once"
 assert "is the user's call. " + ONCE + " On a hunt with findings" in flat_skill, "the fast offer bullet must carry it right after its ask-once"
+# No offer carries a price field: its price is words in its pitch, and the skill names no other source for it.
+assert "say so, with its `reasons` as the pitch states them, and name the price the pitch states, with the pitch's own terms (it is charged only when" in flat_skill, "a strong offer names the price as its pitch states it"
+for gone in ("deep_offer.price_usd", "name `price_usd`"):
+    assert gone not in flat_skill, "the skill must not read a price field no offer carries: " + gone
 assert "Only start deep after the server returns deep_offer" not in session_text
 assert DEEP_MARK not in session_text
 # The full-repo alternative is pinned by a prompt with no other trigger word

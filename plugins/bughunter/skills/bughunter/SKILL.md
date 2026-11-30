@@ -20,8 +20,8 @@ real or, on a hunt whose `get_findings` shows `silent_bill` (step 4), left
 unclear or unjudged past its deadline – no matter how many: 4 USD for a fast hunt (a lite or snap hunt: the
 price `get_balance` `modes` lists, see "Hunt modes" below); 12 USD for a deep hunt, 24 USD for a deep
 hunt over a wide change (11 or more folder chunks). The server is the
-authority on prices: when `get_balance` `modes` or `prices`, a
-`deep_offer.price_usd`, or the price a `fast_offer.pitch` states differs, quote that one. Severity uses the merge boundary: a finding
+authority on prices: when `get_balance` `modes` or `prices`, or the price a
+`deep_offer.pitch` or a `fast_offer.pitch` states differs, quote that one. Severity uses the merge boundary: a finding
 is a billable major when a reviewer would refuse the merge over it
 (`critical` / `high` / `medium`); a `low` nit is confirmed for stats and
 never billed, and neither is a real `medium` the user already deferred or
@@ -1404,8 +1404,8 @@ server's `deep_offer` once the user agrees.
   wait and the repo copy out loud) and ask once. A wake that already printed
   this `pitch` in this thread has asked: do not ask again. With
   `strength: "strong"` it is the server's recommendation for a wide change:
-  say so, with its `reasons` as the pitch states them, and name `price_usd`
-  in USD when present, with the pitch's own terms (it is charged only when it
+  say so, with its `reasons` as the pitch states them, and name the price
+  the pitch states, with the pitch's own terms (it is charged only when it
   reports a medium or worse bug that is confirmed real or, on a hunt that
   bills at its deadline, left unclear or unjudged past it). Do not soften it into a maybe, and do not add a
   recommendation to a regular one. On a hunt with findings it comes only
