@@ -15,8 +15,9 @@ their word: never on your own initiative for code nobody asked to review.
 OhMyBug is a cloud service: it reviews a diff with an orchestrated fleet of
 adversarial reviewers on its own models and returns findings. This agent then
 verifies each finding against the local codebase and reports verdicts.
-Billing is flat per review whose verdicts confirm at least one real major
-bug – no matter how many: 4 USD for a fast hunt (a lite or snap hunt: the
+Billing is flat per review with at least one major bug that is confirmed
+real or, as step 4 says, left unclear or unjudged past the hunt's deadline –
+no matter how many: 4 USD for a fast hunt (a lite or snap hunt: the
 price `get_balance` `modes` lists, see "Hunt modes" below); 12 USD for a deep hunt, 24 USD for a deep
 hunt over a wide change (11 or more folder chunks). The server is the
 authority on prices: when `get_balance` `modes` or `prices`, a
@@ -374,8 +375,9 @@ nothing and say nothing about it. Then answer what the user asked.
    nothing and stop. If its `policy.intro.version` is 1 or more and this is
    not `/bughunter:setup`, run `bash '<skill_dir>/../../hooks/intro.sh' done`,
    say nothing and stop: the setup ran on another machine.
-2. Say, as plain text: "OhMyBug hunts bugs in your changes in the cloud. You
-   pay only when a real bug is found: a clean change costs nothing. Four quick
+2. Say, as plain text: "OhMyBug hunts bugs in your changes in the cloud. A
+   clean change costs nothing; a hunt is charged when it finds a medium or
+   worse bug that your agent does not reject as not real. Four quick
    questions set your defaults; change them any time with /bughunter:setup or
    on ohmybug.ai/me/policy." Add "Your first hunt that finds a bug costs
    nothing." only when `get_balance` shows one still free.
@@ -1296,7 +1298,8 @@ send them – the manifest keeps it auditable. If nothing can be sent, call
 ### Hunt modes: lite, snap, fast
 
 The first stage runs in one of three modes: `lite`, `snap` or `fast`. Each
-bills only when the user's verdicts confirm a real bug. Each mode's price is
+bills under the same rule as any hunt: a medium or worse bug confirmed real, or
+left unclear or unjudged past the review's deadline. Each mode's price is
 the `price_usd` that `get_balance` `modes` lists: quote that figure, never one
 from memory.
 
@@ -1396,8 +1399,9 @@ server's `deep_offer` once the user agrees.
   wait and the repo copy out loud) and ask once. With
   `strength: "strong"` it is the server's recommendation for a wide change:
   say so, with its `reasons` as the pitch states them, and name `price_usd`
-  in USD when present, with the pitch's own terms (nothing is charged unless
-  a real bug is confirmed). Do not soften it into a maybe, and do not add a
+  in USD when present, with the pitch's own terms (it is charged only when it
+  reports a medium or worse bug that is confirmed real or, as step 4 says,
+  left unclear or unjudged past the hunt's deadline). Do not soften it into a maybe, and do not add a
   recommendation to a regular one. On a hunt with findings it comes only
   after every finding is judged: once your `confirm_findings` call is
   answered (its `deep_next` says so too), read `get_findings` once more for it. Findings of the deep hunt

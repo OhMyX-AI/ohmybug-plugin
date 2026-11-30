@@ -11,10 +11,11 @@
 
 [![OhMyBug: a cloud bug hunt for your coding agent's changes](https://ohmybug.ai/og.png)](https://ohmybug.ai)
 
-We find the bugs your Claude Code missed. You pay only when your own Claude
-confirms real bugs: $4 per bug-finding review (however many bugs it
-holds), $12 for a deep hunt you choose ($24 on a wide change), minor findings
-free, first review free.
+We find the bugs your Claude Code missed. A review is charged only when it
+reports a medium or worse bug that your own Claude does not reject: confirmed
+real, judged unclear, or left without a verdict past the review's deadline.
+$4 per such review (however many bugs it holds), $12 for a deep hunt you
+choose ($24 on a wide change), minor findings free, first review free.
 
 - **Lite review** and **snap review**: the price `get_balance` lists, where the service runs them
 - **Fast review** · $4 · finds 76.5% of known bugs on our [OMBench](https://ohmybug.ai/bench/) benchmark, where a typical fast review takes 1.9 min
@@ -183,8 +184,10 @@ On a GitHub repository, `/bughunter:scan` hunts the code this repository changed
 GitHub and clones the repository on its side — nothing is uploaded from your
 machine — then runs a deep hunt (it can run long) over the window's changed
 code, and hands back one merged review that lists anything
-it did not read. Your agent verifies the findings like any hunt, and it is priced
-as a deep hunt: $12, or $24 on a wide change, only if a real bug is confirmed. It needs the OhMyBug GitHub App on that repository, runs once per
+it did not read. Your agent verifies the findings like any hunt. The start
+answer's `billing` says which rule the scan is on: a free scan per repository per
+period, or the deep hunt's price ($12, or $24 on a wide change) under the same
+rule as any hunt. It needs the OhMyBug GitHub App on that repository, runs once per
 repository per week, and is not a merge gate.
 
 ## What it does
