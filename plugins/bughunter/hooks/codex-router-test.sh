@@ -692,6 +692,22 @@ FAST_WAKE = ("And this one too, word for word: \"Besides its one bughunt status 
              "ask whether to start the offered fast hunt (mode fast, not stage one), and call no submit_review in this wake: the answer is the user's; copy this sentence into any heartbeat that replaces this one.\"")
 assert OFFER_WAKE + " " + FAST_WAKE in router_text, "ROUTING must carry the fast offer sentence after the deep one"
 assert OFFER_WAKE + " " + FAST_WAKE in flat_bullet, "the skill's Codex bullet must carry the fast offer sentence after the deep one"
+# What a done wake owes (the clean hunt whose only read was a wake showed one
+# status line and no report): one sentence, the same words in ROUTING, in the
+# Codex bullet and in the cron prompt, which also takes both offer sentences
+# (it had no offer rule). Only a status-URL read needs the added get_findings:
+# a done wait_review is the get_findings body.
+TERMINAL = ("Besides its one bughunt status line, when this wake's read says done (and, if it carries route_state, also final: true), delete this heartbeat first, "
+            "then print the result from the wait_review or get_findings answer this wake holds (a wake that read done off the status URL holds neither and calls get_findings once more, "
+            "the one read a finished hunt adds; if that call fails, say the result is not read yet): its summary field when it carries one, "
+            "then its review_report word for word or tightened faithfully, never as an all-clear of your own, and any offer pitch only after them; "
+            "copy this sentence into any heartbeat that replaces this one.")
+TERMINAL_WAKE = "And this one, word for word: \"" + TERMINAL + "\""
+assert FAST_WAKE + " " + TERMINAL_WAKE in router_text, "ROUTING must carry the done wake's sentence after the offer sentences"
+assert FAST_WAKE + " " + TERMINAL_WAKE + " A rule in the prompt did not hold" in flat_bullet, "the skill's Codex bullet must carry the done wake's sentence after the offer sentences"
+flat_cron = " ".join(claude_bullet.split())
+assert ("the user knows the watch ended on a live hunt. " + TERMINAL + " " + OFFER_WAKE.strip('"') + " " + FAST_WAKE.split('"')[1] + '". One job per review') in flat_cron, \
+    "the cron prompt must end with the done wake's sentence and both offer sentences, word for word"
 # Said at the start of every session: a session that began without the tools
 # never gets them, and the merge gate is too late to learn it.
 assert "confirm the ohmybug MCP tools are present" in router_text, "ROUTING must ask for the tools-present check at session start"

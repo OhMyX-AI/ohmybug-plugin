@@ -156,6 +156,15 @@ This is a required client action, not a reminder to do later:
   after that status line, ask whether to start the offered fast hunt (mode
   fast, not stage one), and call no submit_review in this wake: the answer is
   the user's; copy this sentence into any heartbeat that replaces this one."
+  And this one, word for word: "Besides its one bughunt status line, when this
+  wake's read says done (and, if it carries route_state, also final: true),
+  delete this heartbeat first, then print the result from the wait_review or
+  get_findings answer this wake holds (a wake that read done off the status URL
+  holds neither and calls get_findings once more, the one read a finished hunt
+  adds; if that call fails, say the result is not read yet): its summary field
+  when it carries one, then its review_report word for word or tightened
+  faithfully, never as an all-clear of your own, and any offer pitch only after
+  them; copy this sentence into any heartbeat that replaces this one."
   A rule in the prompt did not hold: a heartbeat whose prompt carried the
   wake_rule word for word still answered `running` from memory for forty
   minutes after the hunt was done. So the prompt carries FACTS the model can
@@ -262,7 +271,26 @@ This is a required client action, not a reminder to do later:
   failures, not from the age cap – a job nothing can satisfy is how a control gets
   disarmed, and a job that vanishes in silence reads as 'still running'; either
   way print what that `get_findings` answered — `still running` when it is, so
-  the user knows the watch ended on a live hunt".
+  the user knows the watch ended on a live hunt.
+  Besides its one bughunt status line, when this wake's read says done (and, if
+  it carries route_state, also final: true), delete this heartbeat first, then
+  print the result from the wait_review or get_findings answer this wake holds
+  (a wake that read done off the status URL holds neither and calls get_findings
+  once more, the one read a finished hunt adds; if that call fails, say the
+  result is not read yet): its summary field when it carries one, then its
+  review_report word for word or tightened faithfully, never as an all-clear of
+  your own, and any offer pitch only after them; copy this sentence into any
+  heartbeat that replaces this one. Besides its one bughunt status line, when
+  this wake's read carries deep_offer (and, if it carries route_state, also
+  final: true), print deep_offer.pitch word for word after that line, ask
+  whether to start the deep hunt, and call no submit_review in this wake: the
+  answer is the user's; copy this sentence into any heartbeat that replaces this
+  one. Besides its one bughunt status line, when this wake's read carries
+  fast_offer (and, if it carries route_state, also final: true), print
+  fast_offer.pitch word for word after that status line, ask whether to start
+  the offered fast hunt (mode fast, not stage one), and call no submit_review in
+  this wake: the answer is the user's; copy this sentence into any heartbeat
+  that replaces this one.".
   One job per review: `CronDelete` any earlier bughunt job before creating
   the next – never leave one pointing at an older review id. Only
   as the last resort keep a `run_in_background` until-loop – and say so:
