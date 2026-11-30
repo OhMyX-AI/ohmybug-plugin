@@ -76,7 +76,7 @@ run() {
 calls() { grep -c '^CURL' "$STUB/transcript" 2>/dev/null || :; }
 seq_() { grep '^CURL' "$STUB/transcript" | cut -d' ' -f2 | tr '\n' ' '; }
 sha() { python3 -I -c 'import hashlib, sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' "$1"; }
-names() { tar -tzf "$STUB/repo.1.sent" 2>/dev/null | grep -v '/$' | sort; }
+names() { tar -tzf "$STUB/repo.1.sent" 2>/dev/null | grep -v '/$' | LC_ALL=C sort; }
 want_rc() { [ "$rc" = "$2" ] && ok "$1" || fail "$1: exit $rc, want $2: $out"; }
 
 export HOME="$ROOT/home"; mkdir -p "$HOME"; HOME=$(cd "$HOME" && pwd -P)
@@ -1211,12 +1211,20 @@ fresh; run "$P15" "$URL" partial --commits 1
 SF="$ROOT/sf"; mkdir -p "$SF/src" "$SF/conf"; g -C "$SF" init -q
 printf 'x = 1\n' > "$SF/src/a.py"; printf 'PASSWORD=hunter2\n' > "$SF/prod.env"; printf 'PASSWORD=hunter2\n' > "$SF/conf/Stage.ENV"
 printf 'apiVersion: v1\n' > "$SF/conf/my-kubeconfig.yaml"; printf 'apiVersion: v1\n' > "$SF/conf/kube_config"; printf 'A=1\n' > "$SF/.env.local"
-printf 'def load(): pass\n' > "$SF/src/load.env.py"; printf 'package k\n' > "$SF/src/kubeconfig_loader.go"
+printf 'def load(): pass\n' > "$SF/src/load.env.py"; printf 'package k\n' > "$SF/src/kubeconfig_loader.go"; printf 'pem\n' > "$SF/conf/deploy.pem"
 g -C "$SF" add -A; g -C "$SF" commit -qm base; printf 'x = 2\n' > "$SF/src/a.py"
 fresh; run "$SF" "$URL" required --head
 [ "$rc" = 0 ] && [ "$(names)" = "$(printf '%s\n' src/a.py src/kubeconfig_loader.go src/load.env.py | sort)" ] \
   && ok "SF secret files: prod.env, Stage.ENV, my-kubeconfig.yaml, kube_config, .env.local out; load.env.py and kubeconfig_loader.go (source) in" \
   || fail "SF secret files: rc $rc [$(names | tr '\n' ' ')]"
+# The manifest counts both kinds: the five this rule takes out and the one (deploy.pem) only the secret list does.
+printf '%s' "$out" | grep -q 'repository snapshot of 3 files, .* packed\. Left out: git-ignored files, submodules, 6 secret-named files (' \
+  && ok "SF the manifest counts the files of the secret-file rule with those of the secret list" || fail "SF count: $out"
+# SFo: a working copy whose only secret file is .env.local (the rule takes it before the list could): counted.
+SFO="$ROOT/sfo"; mkdir -p "$SFO"; g -C "$SFO" init -q; printf 'x = 1\n' > "$SFO/a.py"; printf 'A=1\n' > "$SFO/.env.local"; g -C "$SFO" add -A; g -C "$SFO" commit -qm base; printf 'x = 2\n' > "$SFO/a.py"
+fresh; run "$SFO" "$URL" required --head
+[ "$rc" = 0 ] && [ "$(names)" = a.py ] && printf '%s' "$out" | grep -q 'repository snapshot of 1 file, .* packed\. Left out: git-ignored files, submodules, 1 secret-named file (' \
+  && ok "SFo .env.local alone: 1 secret-named file" || fail "SFo count: rc $rc $out"
 # SF2: the same rule on the diff, and the fourth pattern and the case rule:
 # a changed prod.env and new app.env.bak, a-kubeconfig.yaml and tool.env.PY
 # (upper-case extension: out) reach neither the tar nor the diff.
@@ -1382,6 +1390,14 @@ fresh; run "$NRD" "$URL" off --commits 1
 # ...narrowed below the path that was a file: the old file is not in the narrowed listing and is left alone.
 fresh; run "$NRD" "$URL" off --commits 1 --only app/config/settings.py
 [ "$rc" = 0 ] && [ "$(lines)" = '+cfg = 1 ' ] && ok "NRd --only below the path that was a file: the new file is sent" || fail "NRd --only below: rc $rc [$(lines)] $out"
+# NRv: the old bare folder below the top level, with a changed file one level down and a changed, a deleted and an
+# unchanged one two levels down: the rewrite at every depth.
+NRV="$ROOT/nrv"; mkdir -p "$NRV/src" "$NRV/vendor/app/sub/in"; g -C "$NRV" init -q; printf 'x = 1\n' > "$NRV/src/a.py"; bare "$NRV/vendor/app"
+printf 'old1 = 1\n' > "$NRV/vendor/app/sub/x.py"; printf 'old2 = 1\n' > "$NRV/vendor/app/sub/in/y.py"; printf 'same = 1\n' > "$NRV/vendor/app/sub/in/keep.py"; printf 'gone = 1\n' > "$NRV/vendor/app/sub/in/z.py"
+g -C "$NRV" add -A; g -C "$NRV" commit -qm base
+rm "$NRV/vendor/app/HEAD" "$NRV/vendor/app/sub/in/z.py"; printf 'new1 = 2\n' > "$NRV/vendor/app/sub/x.py"; printf 'new2 = 2\n' > "$NRV/vendor/app/sub/in/y.py"; g -C "$NRV" add -A; g -C "$NRV" commit -qm code
+fresh; run "$NRV" "$URL" off --commits 1
+[ "$rc" = 0 ] && [ "$(lines)" = '+new1 = 2 +new2 = 2 ' ] && printf '%s' "$out" | grep -qx '  vendor/app' && ok "NRv an old bare folder below the top level: changed files at every depth are new files" || fail "NRv deep: rc $rc [$(lines)] $out"
 # NRq: partial clones of NRk (blobs, then trees too, not fetched; then blobs not fetched and nothing checked out, as
 # outside a sparse cone: the unchanged app/keep.py has no blob here): the before tree is rewritten from the trees
 # the listing walked, with other objects of it still missing.
@@ -1453,6 +1469,8 @@ fresh; run "$NGB" "$URL" off --all
   && ok "NGb ...in diff mode: its own sentence, exit 1, nothing sent" || fail "NGb top bare diff mode: rc $rc $out"
 # The archive's pathspec list ends in the server's spare repeat of its first secret exclude.
 grep -q "set -- \"\$@\" ':(exclude,icase,glob)\*\*/.env\*'" "$UP" && ok "the archive list ends in the spare .env* exclude" || fail "no spare exclude"
+# ...and the secret excludes are built once in the pack: the nothing-left check and the archive read the same list.
+[ "$(grep -c 'for q in \$OMB_SECRETS; do set -- ' "$UP")" = 1 ] && ok "the pack builds its secret excludes once" || fail "the pack's secret excludes are built $(grep -c 'for q in \$OMB_SECRETS; do set -- ' "$UP") times"
 
 # ---- 7. URL and arguments ------------------------------------------------------
 for bad in "https://evil.example/u/tok" "http://mcp.ohmybug.ai/u/tok" "https://mcp.ohmybug.ai/u/x; touch $ROOT/pwned" "https://mcp.ohmybug.ai/u/" "https://mcp.ohmybug.ai.evil/u/tok" "https://mcp.ohmybug.ai/u/a/../b"; do

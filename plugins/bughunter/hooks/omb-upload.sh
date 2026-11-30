@@ -700,7 +700,9 @@ pack() (
   git $s update-index -z --force-remove --stdin < "$k/x"
   # Nothing left to pack (only secret-named files, only nested repositories,
   # only top-level git metadata) is refused here, as the server does; the
-  # list is the archive's pathspecs below plus the three metadata names.
+  # list is the archive's pathspecs plus the three metadata names. Built once,
+  # here, and kept in the positional parameters for the archive below.
+  # set -f: a name like *secret* must reach git as a pattern, never be expanded here.
   set -- .
   set -f
   for q in $OMB_SECRETS; do set -- "$@" ":(exclude,icase,glob)**/$q" ":(exclude,icase,glob)**/$q/**"; done
@@ -737,13 +739,9 @@ pack() (
       echo 'the file list could not be built' > "$k/why"
     fi
   fi
-  set -- .
-  # set -f: a name like *secret* must reach git as a pattern, never be expanded here.
-  set -f
-  for q in $OMB_SECRETS; do set -- "$@" ":(exclude,icase,glob)**/$q" ":(exclude,icase,glob)**/$q/**"; done
-  set +f
-  # The server's list ends in a spare repeat of its first secret exclude (a
-  # client exclude glued to the last word breaks only the spare): kept for parity.
+  # The list of the nothing-left check above. The server's list ends in a spare
+  # repeat of its first secret exclude (a client exclude glued to the last word
+  # breaks only the spare): kept for parity.
   set -- "$@" ':(exclude,icase,glob)**/.env*'
   git --git-dir="$k/g" archive --format=tar.gz -o "$k/s.tgz" "$c" -- "$@"
 )
@@ -817,11 +815,14 @@ snapline() {
   total=$(git --git-dir="$d/k/g" ls-tree -r "$t" | grep -c ' blob ' || :)
   size=$(kb "$(wc -c < "$d/k/s.tgz" | tr -d ' ')")
   # The file count is the scanner's (it read every member); with the scan off there is none.
+  # Secret-named: what the archive's excludes took out of the tree, and what
+  # the secret FILE rule took out of the index before the tree was written.
+  nx=$(tr -cd '\0' < "$d/k/x" | wc -c | tr -d ' ')
   if [ "$scan_off" = 1 ]; then
     printf ' + repository snapshot%s of %s, %s packed. Left out: git-ignored files, submodules, secret-named files' "$snapof" "$(files "$total")" "$size"
   else
     packed=$(cat "$d/count")
-    printf ' + repository snapshot%s of %s, %s packed. Left out: git-ignored files, submodules, %s' "$snapof" "$(files "$packed")" "$size" "$(files "$((total - packed))" secret-named)"
+    printf ' + repository snapshot%s of %s, %s packed. Left out: git-ignored files, submodules, %s' "$snapof" "$(files "$packed")" "$size" "$(files "$((total - packed + nx))" secret-named)"
   fi
   printf ' (.env*, *.pem, *.key and %s more patterns), LFS content (pointers only)' "$((npat - 3))"
   if [ "$nogit" = 1 ]; then printf '; folder without git: top-level dot-folders, node_modules, __pycache__ and build output also left out'; fi
