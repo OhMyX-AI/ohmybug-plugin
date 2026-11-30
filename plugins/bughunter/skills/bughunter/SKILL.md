@@ -1424,6 +1424,14 @@ server's `deep_offer` once the user agrees.
   once your `confirm_findings` call is answered, read `get_findings` once more
   for it. On yes, follow its `how`; never start that `mode: "fast"` hunt
   without that yes.
+- A pitch that a wake already printed for a review came with its question, so
+  the question is asked: a later read of that review that carries the same
+  offer does not ask it again. When the user says yes, read get_findings for
+  that review once and follow the how of the offer that answer carries, their
+  yes being the answer its how asks for; when the answer carries no such
+  offer, or the read fails, say in one line that the offer is not on the
+  review now, with the reason the answer gives when it gives one, and start
+  nothing. A no ends the offer for that review: do not raise it again.
 - **Pausing an offer.** When the user asks to stop being offered the deep
   hunt for a while ("not today", "not for a day"), or the mod sends you their
   "Not today", call `set_policy` with `snooze: {"deep": 24}` (it pauses the

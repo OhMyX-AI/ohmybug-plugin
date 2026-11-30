@@ -900,6 +900,15 @@ for phrase in ("The same holds for the `mode: \"fast\"` hunt a lite or snap hunt
                "`snooze: {\"deep\": 24}` (it pauses the `fast_offer` of a lite or snap hunt too)",
                "`deep_offer.how` or `fast_offer.how` is the current instruction"):
     assert phrase in flat_skill, phrase
+# A pitch a wake printed (the wake asks and ends; the thread that hears the answer holds no `how`, and its own later
+# read carries the same offer): one rule, the same words in ROUTING and in the skill, for the yes, the no and the
+# second ask. One read, no retry; a missing offer is reported as it is, never guessed at.
+ASKED = ("A pitch that a wake already printed for a review came with its question, so the question is asked: a later read of that review that carries the same "
+         "offer does not ask it again. When the user says yes, read get_findings for that review once and follow the how of the offer that answer carries, their "
+         "yes being the answer its how asks for; when the answer carries no such offer, or the read fails, say in one line that the offer is not on the review "
+         "now, with the reason the answer gives when it gives one, and start nothing. A no ends the offer for that review: do not raise it again.")
+assert "never run fast and deep in parallel. " + ASKED + " A refusal of a deep-first request" in session_text, "ROUTING must carry the rule for a pitch a wake printed, after the offer rule"
+assert "without that yes. - " + ASKED + " - **Pausing an offer.**" in flat_skill, "the skill must carry the same rule after its two offer bullets"
 assert "Only start deep after the server returns deep_offer" not in session_text
 assert DEEP_MARK not in session_text
 # The full-repo alternative is pinned by a prompt with no other trigger word
