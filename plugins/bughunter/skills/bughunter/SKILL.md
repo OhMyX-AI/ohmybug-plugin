@@ -1476,8 +1476,10 @@ soft classes (style, perf, dead code, defensive, cleanup). In the `notes`
 group, the lows `low_groups` lists under one soft class are shown as one line:
 the class, how many of its `finding_ids` the `notes` group also names, and
 those ids, e.g. `style 7: f-1a2b, f-3c4d, …`; a class with none there gets no
-line. Only the two lists decide this: a note or a docs finding is in no class
-of `low_groups` and keeps its own line, whatever `low_class` it carries. A low
+line. Only the two lists decide this, but for one case: a note or a docs
+finding is in no class of `low_groups` and keeps its own line, whatever
+`low_class` it carries, and a low that carries `reported_severity` or a
+`second_read` keeps its own line too, with what it carries beside it. A low
 that `low_groups` lists and another group names is shown as that group's
 findings are. Each low still gets a verdict (step 4); open one in full when the
 user asks.

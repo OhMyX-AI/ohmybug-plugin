@@ -23,7 +23,7 @@
 
 import type { EngineInterface as Engine, Register, RenderChildren } from 'claude-code'
 
-import { bodyOf, catchOf, findingsOf, groupsOf, lowGroupsOf, gateReason, halfBlocks, huntLabel, mascotOf, minutes, num, ROUTE_OVER, routeRead, speciesOf, statusState, str, toolKind } from './parse'
+import { bodyOf, catchOf, cut, findingsOf, groupsOf, lowGroupsOf, gateReason, halfBlocks, huntLabel, mascotOf, minutes, num, ROUTE_OVER, routeRead, speciesOf, statusState, str, toolKind } from './parse'
 
 /** The status door journals which waiter polled (`w`): the skill's watch loop sends `loop`, the mod `mod`. */
 export const tagged = (url: string): string => {
@@ -229,7 +229,7 @@ async function observe($: Engine, kind: string, input: Record<string, unknown>, 
     if (kind === 'get_findings' && next.state === 'done' && !routeOpen(next) && offer && typeof offer === 'object' && str(offer.pitch)) {
       // A strong offer is the server's recommendation, with its reasons in the pitch; the price is the server's quote.
       // Its own buttons when the server sends their addresses; an older server's offer keeps the chat buttons.
-      setBand($, { kind: 'deep', id, text: str(offer.pitch)!.slice(0, 280), strong: offer.strength === 'strong', price: num(offer.price_usd),
+      setBand($, { kind: 'deep', id, text: cut(str(offer.pitch)!, 280), strong: offer.strength === 'strong', price: num(offer.price_usd),
         start: buttonUrl(offer.start_url, next.statusUrl), snooze: buttonUrl(offer.snooze_url, next.statusUrl) })
     }
   } else if (kind === 'confirm_findings' && num(body.confirmed) !== undefined) {
@@ -699,7 +699,7 @@ export const register: Register = on => {
               <Text dimColor>{str(s.finding_id) ?? '?'} →</Text> {speciesOf(s)?.name ?? '?'}
             </Text>
             {speciesOf(s) ? <Text dimColor>{'    '}<Link href={speciesOf(s)!.url} /></Text> : null}
-            {lessonsOf(s).map(l => <Text dimColor>{'    '}· {l.slice(0, 240)}</Text>)}
+            {lessonsOf(s).map(l => <Text dimColor>{'    '}· {cut(l, 240)}</Text>)}
           </Box>
         )),
         pending ? <Text dimColor>{pending} still being matched to a bug species</Text> : null,
@@ -714,7 +714,8 @@ export const register: Register = on => {
       } else {
         const found = findingsOf(body).sort((a, b) => SEVERITY.indexOf(a.severity) - SEVERITY.indexOf(b.severity))
         // Some of `found`, by severity: each in full, but with `soft` the lows of a soft class as one line per class
-        // with its ids, after the rows drawn in full (`other` among them). Only lows of `ids` are folded.
+        // with its ids, after the rows drawn in full (`other` among them). Only lows of `ids` are folded, and never one
+        // that carries a second read or a first-reported severity.
         const rowsOf = (ids: ReadonlySet<string>, soft: boolean) => {
           const some = found.filter(f => ids.has(f.id))
           // A low that carries a second read or a first-reported severity keeps its own row: a class line has no
@@ -753,7 +754,7 @@ export const register: Register = on => {
               ...(rest.length ? [<Text bold>Other findings: {rest.length}</Text>, ...rowsOf(new Set(rest.map(f => f.id)), false)] : [])]
             : rowsOf(new Set(found.map(f => f.id)), true)),
           found.length === 0 && str(body.summary) ? <Text>{str(body.summary)}</Text> : null,
-          str(body.next_step) ? <Text dimColor>next: {str(body.next_step)!.slice(0, 240)}</Text> : null,
+          str(body.next_step) ? <Text dimColor>next: {cut(str(body.next_step)!, 240)}</Text> : null,
           // The band exists only for a tracked hunt's get_findings; point at it only then.
           body.deep_offer ? <Text dimColor>a deep hunt is on offer{bandNow?.kind === 'deep' && bandNow.id === id ? ' (see above the prompt)' : ''}</Text> : null,
         ]

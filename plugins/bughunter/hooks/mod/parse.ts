@@ -57,7 +57,13 @@ export function speciesOf(v: unknown): Species | undefined {
   return { slug, name, url: BUGS + slug }
 }
 
-/** `read`: what a second read of the change said of the finding, the service's own sentence, cut. `first`: the severity
+/** The first `n` UTF-16 units of `s`, never ending on half of a surrogate pair (an emoji cut in two draws a broken glyph). */
+export const cut = (s: string, n: number): string => {
+  const t = s.slice(0, n)
+  return /[\uD800-\uDBFF]$/.test(t) ? t.slice(0, -1) : t
+}
+
+/** `read`: what a second read of the change said of the finding, the service's own sentence on one line, cut. `first`: the severity
  *  a finding delivered as low was first reported with. */
 export type Finding = { id: string; severity: string; where: string; title: string; species?: Species; read?: string; first?: string }
 const FIRST = ['critical', 'high', 'medium']
@@ -75,7 +81,9 @@ export function findingsOf(body: Body): Finding[] {
     const severity = (str(o.severity) ?? '?').toLowerCase()
     // A second read is one of the two the service names, with its sentence; any other shape is no read.
     const r = o.second_read && typeof o.second_read === 'object' ? (o.second_read as Body) : {}
-    const read = r.says === 'likely_not_a_defect' || r.says === 'doubted' ? str(r.why)?.slice(0, 240) : undefined
+    // Drawn on one line: runs of whitespace as one space, trimmed before the cut; a blank sentence is no read.
+    const why = str(r.why)?.replace(/\s+/g, ' ').trim()
+    const read = (r.says === 'likely_not_a_defect' || r.says === 'doubted') && why ? cut(why, 240) : undefined
     // The word is drawn from this list, never as sent, and only beside a low: it says what a low was before.
     const first = severity === 'low' ? FIRST.find(w => w === o.reported_severity) : undefined
     return [{ id, severity, title: str(o.title) ?? '',
@@ -87,8 +95,9 @@ export function findingsOf(body: Body): Finding[] {
 /** The soft low classes `low_groups` collapses, in the order they are drawn; `other` is not here (its lows are drawn
  *  in full). A class name is drawn only from this list, never as the server sends it. */
 const SOFT: readonly [string, string][] = [['style', 'style'], ['perf', 'perf'], ['dead_code', 'dead code'], ['defensive', 'defensive'], ['cleanup', 'cleanup']]
-/** One line per soft class, in SOFT's order, each with the ids of `lows` (the low findings this answer lists) the
- *  server put under it: an id is drawn once, under the first class that names it, and anything else is drawn in full. */
+/** One line per soft class, in SOFT's order, each with the ids of `lows` the server put under it: an id is drawn once,
+ *  under the first class that names it, and anything else is drawn in full. `lows` is the caller's to choose: the card
+ *  passes the listed lows that carry no second read and no first-reported severity (those keep a row of their own). */
 export function lowGroupsOf(body: Body, lows: ReadonlySet<string>): { label: string; ids: string[] }[] {
   const list = Array.isArray(body.low_groups) ? body.low_groups : []
   const taken = new Set<string>()

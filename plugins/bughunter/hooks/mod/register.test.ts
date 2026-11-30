@@ -1867,6 +1867,49 @@ for (const surface of ['terminal', 'desktop'] as const) {
       headings: ['Blocking: 3', 'Other lows: 15', 'Likely not defects: 1'] })
   })
 
+  test(`a second read's sentence is drawn on one line and cut whole; a row keeps its label beside a species and its read with no place on ${surface}`, async ($, on) => {
+    mock.store(on)
+    engine(on)
+    const head = 'A second read doubts this:'
+    const emoji = `${head} ${'x'.repeat(212)}\u{1F600} tail` // the emoji's two units fall on the 240th and 241st
+    const findings = [
+      { finding_id: 'f_1', severity: 'low', file: 'a.ts', line: 1, title: 'Blank why', second_read: { says: 'doubted', why: ' \n\t ' } },
+      { finding_id: 'f_2', severity: 'low', file: 'a.ts', line: 2, title: 'Why over lines', second_read: { says: 'doubted', why: `  ${head}\n   the guard\tholds.  ` } },
+      { finding_id: 'f_3', severity: 'low', file: 'a.ts', line: 3, title: 'Emoji at the cut', second_read: { says: 'doubted', why: emoji } },
+      { finding_id: 'f_4', severity: 'low', title: 'No place', second_read: { says: 'likely_not_a_defect', why: 'A read of the change found it handled.' } },
+      { finding_id: 'f_5', severity: 'LOW', file: 'a.ts', line: 5, title: 'Capital severity', reported_severity: 'medium' },
+      { finding_id: 'f_6', severity: 'low', file: 'a.ts', line: 6, title: 'Label and species', reported_severity: 'high',
+        species: { slug: 'lost-update', name: 'Lost update' } }]
+    const ui = await $.ui.mount({ plugin: 'bughunter', surface, component: 'ToolResult', requestId: 't1',
+      props: { tool_use_id: 't1', tool: GET, output: JSON.stringify({ ...JSON.parse(done), findings, groups: undefined }), isErrored: false } } as never)
+    const lines = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('\n').split('\n')
+    const after = (title: string) => { const i = lines.findIndex(l => l.startsWith('●') && l.includes(title)); return lines.slice(i + 1).filter(l => !/^(●|\s+·)/.test(l)).slice(0, 2).map(l => l.trim()) }
+    expect({ blank: after('Blank why'), lines: after('Why over lines'), noPlace: after('No place'),
+      rows: lines.filter(l => /^● .* f_[56] /.test(l)).map(l => l.replace(/^● \w+\s+/, '')) }).toEqual({
+      blank: ['a.ts:1', 'a.ts:2'], lines: ['a.ts:2', `${head} the guard holds.`], noPlace: ['A read of the change found it handled.', 'a.ts:5'],
+      rows: ['f_5  Capital severity  · first reported medium', 'f_6  Label and species  · first reported high  · Lost update'] })
+    expect(lines.filter(l => l.trim() === `${head} the guard holds.`)).toHaveLength(1)
+    const cutLine = lines.find(l => l.trim().startsWith(`${head} xxx`))!.trim()
+    expect([cutLine.length, cutLine.endsWith('x'), /[\uD800-\uDFFF]/.test(cutLine)]).toEqual([239, true, false])
+    expect(lines.filter(l => /^\s*$/.test(l) && l.length > 0)).toEqual([])
+  })
+
+  test(`a low with both a second read and a first-reported severity keeps one row, with its place, its label and its read, on ${surface}`, async ($, on) => {
+    mock.store(on)
+    engine(on)
+    const doubt = 'A second read doubts this: nothing calls it.'
+    const findings = [
+      { finding_id: 'f_1', severity: 'low', file: 'a.ts', line: 1, title: 'Rename the helper' },
+      { finding_id: 'f_2', severity: 'low', file: 'b.ts', line: 2, title: 'Both fields', reported_severity: 'medium', second_read: { says: 'doubted', why: doubt } }]
+    const ids = findings.map(f => f.finding_id)
+    const ui = await $.ui.mount({ plugin: 'bughunter', surface, component: 'ToolResult', requestId: 't1',
+      props: { tool_use_id: 't1', tool: GET, output: JSON.stringify({ ...JSON.parse(done), findings,
+        low_groups: [{ class: 'style', count: 2, finding_ids: ids }], groups: [{ group: 'notes', count: 2, finding_ids: ids }] }), isErrored: false } } as never)
+    const lines = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('\n').split('\n')
+    expect(lines.filter(l => /^● .* f_\d |^\s+(a|b)\.ts:|second read|style \d/.test(l)).map(l => l.replace(/^● \w+\s+/, '').trim()))
+      .toEqual(['f_2  Both fields  · first reported medium', 'b.ts:2', doubt, 'style 1: f_1'])
+  })
+
   test(`a low that carries a second read or a first-reported severity is never folded into a class line on ${surface}`, async ($, on) => {
     mock.store(on)
     engine(on)
