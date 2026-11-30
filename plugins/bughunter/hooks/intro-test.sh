@@ -128,7 +128,7 @@ done
 SK_FLAT=$(tr '\n' ' ' < "$G/../skills/bughunter/SKILL.md" | tr -s ' ')
 # Each step's text alone, so a pin cannot pass on a copy elsewhere in the file.
 sk_sect() { awk -v h="$1" '$0==h{f=1;print;next} f&&/^###? /{exit} f' "$G/../skills/bughunter/SKILL.md" | tr '\n' ' ' | tr -s ' '; }
-SK_INTRO=$(awk '/^## First-run setup$/{exit} {print}' "$G/../skills/bughunter/SKILL.md" | tr '\n' ' ' | tr -s ' ')
+SK_INTRO=$(awk '/^## Codex routing \(mandatory\)$/{exit} {print}' "$G/../skills/bughunter/SKILL.md" | tr '\n' ' ' | tr -s ' ')
 SK_MODES=$(sk_sect '### Hunt modes: lite, snap, fast')
 SK_3B=$(sk_sect '### 3b. Two stages: the fast hunt, then maybe the deep one')
 SK_3C=$(sk_sect '### 3c. Show the review report')
@@ -164,10 +164,10 @@ pin_in "$SEC" $'unless your agent finds the code itself wrong; a finding your ag
 pin_readme $'A review is charged only when it reports a medium or worse bug that your own Claude does not reject: confirmed real, judged unclear, or left without a verdict past the review\'s deadline.' "R billing: README top"
 pin_readme $'reason, severity? (with REAL only), known?' "R billing: README confirm row, severity with REAL only"
 pin_readme $'marked_known?, severity_ignored?, billed_usd' "R billing: README confirm row out names severity_ignored"
-pin_in "$SK_4" $'With `billed: true` the hunt is already charged, and no verdict changes that: say so before the user approves the table (in a headless run, in your report). When `at` passes while the user reads the table, read `get_findings` again before you send the verdicts and show what it says now. With `at: null`, tell the user the deadline is unknown and the hunt may still bill.' "R billing: silent_bill deadline passing, at null"
+pin_in "$SK_4" $'With `billed: true` the hunt is already charged, and no verdict changes that: say so before the user approves the table (in a headless run, in your report). Right before you send the verdicts, read `get_findings` again, whatever the clock says: if it now says `billed: true`, show that and ask the user again before you send. With `at: null`, tell the user the deadline is unknown and the hunt may still bill. In a headless run, put either in your report.' "R billing: silent_bill re-read before sending, at null, headless"
 pin_in "$SK_4" $'billed on its own at its deadline – say so before the user approves the table (in a headless run, in your report). Rules:' "R billing: known paragraph headless"
 pin_in "$SK_5" $'When the answer names findings in `severity_ignored`, their verdicts were recorded without the `severity` you sent (it goes only with `REAL`): tell the user, and do not send those verdicts again.' "R verdict severity: step 5 on severity_ignored"
-pin_readme $'deep_offer?, silent_bill?{at, terms, billed?}}' "R billing: README get_findings row names silent_bill"
+pin_readme $'| `get_findings` | `review_id` | `{status: running\\|needs_files\\|done\\|failed, findings[{finding_id, severity, file, line?, title, failure_scenario, suggested_fix?, kind?, reported_severity?, second_read?}], groups[]? (a done answer with findings), low_groups?, review_report?, route_state?, deep_offer?, silent_bill?{at (null when unread), terms, billed?}}` |' "R billing: README get_findings row, whole"
 # Old wording gone from both texts, any case (one list: a phrase dropped from one file must not live on in the other).
 BOTH_FLAT="$SK_FLAT $RD_FLAT"
 for gone in 'unclear — $0' 'unclear findings cost nothing' '(always, step 4)' 'an `UNCLEAR` at `medium` or worse can be charged' 'the service stores a severity sent with any verdict' 'until a new hunt of the head' 'You pay only when a real bug is found' 'nothing is charged unless a real bug is confirmed' 'whose verdicts confirm at least one real major' 'only if a real bug is confirmed' 'You pay only when your own Claude confirms' 'per bug-finding review.' 'one flat price per review with confirmed real bugs'; do printf '%s' "$BOTH_FLAT" | grep -qiF -- "$gone" && fail "R old text gone: $gone" || ok "R old text gone: $gone"; done

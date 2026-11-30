@@ -1677,10 +1677,10 @@ Honesty rules (non-negotiable):
   (`null` when the service could not read it; the hunt may still bill) and
   `terms` says what cancels it. With `billed: true` the hunt is already
   charged, and no verdict changes that: say so before the user approves the
-  table (in a headless run, in your report). When `at` passes while the user
-  reads the table, read `get_findings` again before you send the verdicts and
-  show what it says now. With `at: null`, tell the user the deadline is unknown
-  and the hunt may still bill.
+  table (in a headless run, in your report). Right before you send the verdicts, read `get_findings` again, whatever the
+  clock says: if it now says `billed: true`, show that and ask the user again
+  before you send. With `at: null`, tell the user the deadline is unknown and
+  the hunt may still bill. In a headless run, put either in your report.
 - Never mark a finding `NOT_REAL` to avoid the charge when the bug is real –
   and never fix a finding you refused to confirm. OhMyBug audits later diffs;
   silently fixing an unconfirmed finding flags the account.
