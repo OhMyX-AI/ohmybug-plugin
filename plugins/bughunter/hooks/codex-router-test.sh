@@ -702,10 +702,12 @@ assert OFFER_WAKE + " " + FAST_WAKE in flat_bullet, "the skill's Codex bullet mu
 # the hunt's, so it counts as holding none.
 TERMINAL = ("Besides its one bughunt status line, when this wake's read says done or failed (and, if it carries route_state, also final: true), delete this heartbeat first, "
             "then print the result from the wait_review or get_findings answer this wake holds (a wake that holds neither, or only an error answer with no status, calls get_findings once for it, "
-            "the one read a finished hunt adds; if that gives no status either, say the result is not read yet): its error when it carries one, then its summary field when it carries one, "
+            "the one read a finished hunt adds; if that answer carries no status, say the result is not read yet): its error when it carries one, then its summary field when it carries one, "
             "then its review_report when it carries one, each word for word or tightened faithfully, never as an all-clear of your own, and any offer pitch only after them; "
             "copy this sentence into any heartbeat that replaces this one.")
 TERMINAL_WAKE = "And this one, word for word: \"" + TERMINAL + "\""
+# The sentence speaks of the answer's status; its older wording is on none of the three surfaces.
+assert "if that gives no status either" not in " ".join(skill.split()) and "if that gives no status either" not in session_text, "the finished-wake sentence speaks of the answer's status"
 assert FAST_WAKE + " " + TERMINAL_WAKE in router_text, "ROUTING must carry the finished wake's sentence after the offer sentences"
 assert FAST_WAKE + " " + TERMINAL_WAKE + " A rule in the prompt did not hold" in flat_bullet, "the skill's Codex bullet must carry the finished wake's sentence after the offer sentences"
 flat_cron = " ".join(claude_bullet.split())
@@ -922,6 +924,13 @@ assert "say so, with its `reasons` as the pitch states them, and name the price 
 for gone in ("deep_offer.price_usd", "name `price_usd`"):
     assert gone not in flat_skill, "the skill must not read a price field no offer carries: " + gone
 assert "Do not soften it into a maybe, and do not add a recommendation to a regular one. On a hunt with findings the offer comes only after every finding is judged: once your `confirm_findings` call is answered (its `deep_next` says so too)" in flat_skill, "the deep offer bullet names the offer in its sentence about a hunt with findings"
+# The in-session read of a failed hunt (section 3c, right after its first paragraph) says why, with the wake
+# sentence's own guard for a routed hunt, its order, and its place for an offer pitch.
+FAILED_3C = ("When `get_findings` returns `status: failed` (and, if it carries `route_state`, also `final: true`), say so and say why: its `error` when it "
+             "carries one, then its `summary` when it carries one, then its `review_report` when it carries one, each word for word or tightened faithfully, "
+             "never as an all-clear of your own, and any offer pitch only after them.")
+assert "Never paraphrase it into \"all good\". " + FAILED_3C + " **Findings are shown by group, and only by group.**" in flat_skill, "section 3c must say how a failed hunt is shown, after its first paragraph"
+assert flat_skill.count("When `get_findings` returns `status: failed`") == 1, "one place says how a failed hunt read in the session is shown"
 assert "Only start deep after the server returns deep_offer" not in session_text
 assert DEEP_MARK not in session_text
 # The full-repo alternative is pinned by a prompt with no other trigger word
