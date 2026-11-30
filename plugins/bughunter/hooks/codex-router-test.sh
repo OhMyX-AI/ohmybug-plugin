@@ -702,7 +702,7 @@ assert OFFER_WAKE + " " + FAST_WAKE in flat_bullet, "the skill's Codex bullet mu
 # the hunt's, so it counts as holding none.
 TERMINAL = ("Besides its one bughunt status line, when this wake's read says done or failed (and, if it carries route_state, also final: true), delete this heartbeat first, "
             "then print the result from the wait_review or get_findings answer this wake holds (a wake that holds neither, or only an error answer with no status, calls get_findings once for it, "
-            "the one read a finished hunt adds; if that gives no status either, say the result is not read yet): its error when it carries one, then its summary field when it carries one, "
+            "the one read a finished hunt adds; if that answer carries no status, say the result is not read yet): its error when it carries one, then its summary field when it carries one, "
             "then its review_report when it carries one, each word for word or tightened faithfully, never as an all-clear of your own, and any offer pitch only after them; "
             "copy this sentence into any heartbeat that replaces this one.")
 TERMINAL_WAKE = "And this one, word for word: \"" + TERMINAL + "\""
@@ -922,6 +922,9 @@ assert "say so, with its `reasons` as the pitch states them, and name the price 
 for gone in ("deep_offer.price_usd", "name `price_usd`"):
     assert gone not in flat_skill, "the skill must not read a price field no offer carries: " + gone
 assert "Do not soften it into a maybe, and do not add a recommendation to a regular one. On a hunt with findings the offer comes only after every finding is judged: once your `confirm_findings` call is answered (its `deep_next` says so too)" in flat_skill, "the deep offer bullet names the offer in its sentence about a hunt with findings"
+# The in-session read of a failed hunt says why, in the order the wake sentence uses.
+assert "When `get_findings` returns `status: failed`, say so and say why: its `error` when it carries one, then its `summary` when it carries one, then its `review_report` when it carries one, each word for word or tightened faithfully, never as an all-clear of your own." in flat_skill, "section 3c must say how a failed hunt is shown"
+assert "if that gives no status either" not in flat_skill and "if that gives no status either" not in session_text, "the finished-wake sentence speaks of the answer's status"
 assert "Only start deep after the server returns deep_offer" not in session_text
 assert DEEP_MARK not in session_text
 # The full-repo alternative is pinned by a prompt with no other trigger word

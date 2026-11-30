@@ -162,7 +162,7 @@ This is a required client action, not a reminder to do later:
   true), delete this heartbeat first, then print the result from the wait_review
   or get_findings answer this wake holds (a wake that holds neither, or only an
   error answer with no status, calls get_findings once for it, the one read a
-  finished hunt adds; if that gives no status either, say the result is not read
+  finished hunt adds; if that answer carries no status, say the result is not read
   yet): its error when it carries one, then its summary field when it carries
   one, then its review_report when it carries one, each word for word or
   tightened faithfully, never as an all-clear of your own, and any offer pitch
@@ -289,7 +289,7 @@ This is a required client action, not a reminder to do later:
   also final: true), delete this heartbeat first, then print the result from the
   wait_review or get_findings answer this wake holds (a wake that holds neither,
   or only an error answer with no status, calls get_findings once for it, the
-  one read a finished hunt adds; if that gives no status either, say the result
+  one read a finished hunt adds; if that answer carries no status, say the result
   is not read yet): its error when it carries one, then its summary field when
   it carries one, then its review_report when it carries one, each word for word
   or tightened faithfully, never as an all-clear of your own, and any offer
@@ -1466,6 +1466,11 @@ reviewer's own work record (scope, per-axis coverage, candidates raised and
 killed, what was NOT checked, verdict). Relay it to the user verbatim or as
 a faithful tight summary – especially on 0-finding reviews, where it is the
 only evidence the hunt was real. Never paraphrase it into "all good".
+
+When `get_findings` returns `status: failed`, say so and say why: its `error`
+when it carries one, then its `summary` when it carries one, then its
+`review_report` when it carries one, each word for word or tightened
+faithfully, never as an all-clear of your own.
 
 **Findings are shown by group, and only by group.** Every finding carries
 `group`, and a done answer that lists findings carries `groups`: the groups in
