@@ -43,6 +43,8 @@ jobs:
       - run: bash plugins/bughunter/hooks/secret-scan-test.sh
       # The upload script with real git and a stubbed curl: what leaves, in what order, after which scan.
       - run: bash plugins/bughunter/hooks/omb-upload-test.sh
+      # The macOS workflow runs only on its listed paths; a file the script or its tests read must be listed.
+      - run: bash scripts/macos-paths-check.sh
       # The same rows with the script under bash (sh above is dash here).
       - run: OMB_TEST_SH=bash OMB_TEST_SKIP_SLOW=1 bash plugins/bughunter/hooks/omb-upload-test.sh
       # The partial copy's file list against the server rule's own lists.
@@ -55,21 +57,6 @@ jobs:
       # thing here that is wrong silently: nothing breaks, the plugin just
       # never appears to update.
       - run: bash scripts/version.sh --check
-
-  upload-macos:
-    name: Upload script on macOS
-    # The script's stated boundary includes macOS (bash 3.2, BSD tools).
-    runs-on: macos-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      # The whole path is compared with the previous release's script, read from history.
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - run: OMB_TEST_SKIP_SLOW=1 bash plugins/bughunter/hooks/omb-upload-test.sh
-      - run: bash plugins/bughunter/hooks/omb-paths-test.sh
 
   mod:
     name: Claude Code mod
