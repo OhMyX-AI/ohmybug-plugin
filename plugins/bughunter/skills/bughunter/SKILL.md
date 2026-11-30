@@ -160,13 +160,14 @@ This is a required client action, not a reminder to do later:
   And this one, word for word: "Besides its one bughunt status line, when this
   wake's read says done or failed (and, if it carries route_state, also final:
   true), delete this heartbeat first, then print the result from the wait_review
-  or get_findings answer this wake holds (a wake that holds neither calls
-  get_findings once for it, the one read a finished hunt adds; if that call
-  fails, say the result is not read yet): its error when it carries one, then
-  its summary field when it carries one, then its review_report when it carries
-  one, word for word or tightened faithfully, never as an all-clear of your own,
-  and any offer pitch only after them; copy this sentence into any heartbeat
-  that replaces this one."
+  or get_findings answer this wake holds (a wake that holds neither, or only an
+  error answer with no status, calls get_findings once for it, the one read a
+  finished hunt adds; if that gives no status either, say the result is not read
+  yet): its error when it carries one, then its summary field when it carries
+  one, then its review_report when it carries one, each word for word or
+  tightened faithfully, never as an all-clear of your own, and any offer pitch
+  only after them; copy this sentence into any heartbeat that replaces this
+  one."
   A rule in the prompt did not hold: a heartbeat whose prompt carried the
   wake_rule word for word still answered `running` from memory for forty
   minutes after the hunt was done. So the prompt carries FACTS the model can
@@ -286,13 +287,14 @@ This is a required client action, not a reminder to do later:
   any heartbeat that replaces this one. Besides its one bughunt status line,
   when this wake's read says done or failed (and, if it carries route_state,
   also final: true), delete this heartbeat first, then print the result from the
-  wait_review or get_findings answer this wake holds (a wake that holds neither
-  calls get_findings once for it, the one read a finished hunt adds; if that
-  call fails, say the result is not read yet): its error when it carries one,
-  then its summary field when it carries one, then its review_report when it
-  carries one, word for word or tightened faithfully, never as an all-clear of
-  your own, and any offer pitch only after them; copy this sentence into any
-  heartbeat that replaces this one.".
+  wait_review or get_findings answer this wake holds (a wake that holds neither,
+  or only an error answer with no status, calls get_findings once for it, the
+  one read a finished hunt adds; if that gives no status either, say the result
+  is not read yet): its error when it carries one, then its summary field when
+  it carries one, then its review_report when it carries one, each word for word
+  or tightened faithfully, never as an all-clear of your own, and any offer
+  pitch only after them; copy this sentence into any heartbeat that replaces
+  this one.".
   One job per review: `CronDelete` any earlier bughunt job before creating
   the next – never leave one pointing at an older review id. Only
   as the last resort keep a `run_in_background` until-loop – and say so:
