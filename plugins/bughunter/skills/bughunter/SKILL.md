@@ -16,8 +16,8 @@ OhMyBug is a cloud service: it reviews a diff with an orchestrated fleet of
 adversarial reviewers on its own models and returns findings. This agent then
 verifies each finding against the local codebase and reports verdicts.
 Billing is flat per review with at least one major bug that is confirmed
-real or, as step 4 says, left unclear or unjudged past the hunt's deadline –
-no matter how many: 4 USD for a fast hunt (a lite or snap hunt: the
+real or, on a hunt whose `get_findings` shows `silent_bill` (step 4), left
+unclear or unjudged past its deadline – no matter how many: 4 USD for a fast hunt (a lite or snap hunt: the
 price `get_balance` `modes` lists, see "Hunt modes" below); 12 USD for a deep hunt, 24 USD for a deep
 hunt over a wide change (11 or more folder chunks). The server is the
 authority on prices: when `get_balance` `modes` or `prices`, a
@@ -463,7 +463,8 @@ nothing and say nothing about it. Then answer what the user asked.
        `docs_findings: "block"`.
      - "Show them, but don't block": "Listed with the notes. They do not
        block the merge and are not charged,
-       unless your agent finds the code itself wrong. Wrong text that your
+       unless your agent finds the code itself wrong; a finding your agent
+       cannot judge either way still holds the merge. Wrong text that your
        product shows its users is never one of them." Sends
        `docs_findings: "not_block"`.
      - "Skip (keep the current setting)".
@@ -1297,8 +1298,9 @@ send them – the manifest keeps it auditable. If nothing can be sent, call
 ### Hunt modes: lite, snap, fast
 
 The first stage runs in one of three modes: `lite`, `snap` or `fast`. Each
-bills under the same rule as any hunt: a medium or worse bug confirmed real, or
-left unclear or unjudged past the review's deadline. Each mode's price is
+bills under the same rule as any hunt: a medium or worse bug confirmed real or,
+on a hunt whose `get_findings` shows `silent_bill`, left unclear or unjudged
+past its deadline (step 4). Each mode's price is
 the `price_usd` that `get_balance` `modes` lists: quote that figure, never one
 from memory.
 
@@ -1399,8 +1401,8 @@ server's `deep_offer` once the user agrees.
   `strength: "strong"` it is the server's recommendation for a wide change:
   say so, with its `reasons` as the pitch states them, and name `price_usd`
   in USD when present, with the pitch's own terms (it is charged only when it
-  reports a medium or worse bug that is confirmed real or, as step 4 says,
-  left unclear or unjudged past the hunt's deadline). Do not soften it into a maybe, and do not add a
+  reports a medium or worse bug that is confirmed real or, on a hunt that
+  bills at its deadline, left unclear or unjudged past it). Do not soften it into a maybe, and do not add a
   recommendation to a regular one. On a hunt with findings it comes only
   after every finding is judged: once your `confirm_findings` call is
   answered (its `deep_next` says so too), read `get_findings` once more for it. Findings of the deep hunt
@@ -1485,7 +1487,7 @@ findings in full, under its heading.
 - `reported_severity`: it was delivered as `low`; the field is the severity it
   was first reported with. Put it beside the finding ("low, first reported
   medium"). It does not block the merge and is not charged unless your verdict
-  raises its severity. Step 4 says how to judge it and which severity its
+  raises its severity, and an `UNCLEAR` on it holds the merge (step 4). Step 4 says how to judge it and which severity its
   verdict carries.
 - `second_read` with `says: "doubted"`: the finding stays in its group and
   blocks as it would without the doubt. Show the read's `why` beside it.
@@ -1497,7 +1499,7 @@ findings in full, under its heading.
 **Notes.** A finding marked `kind: "note"` is a `low` that names no input or
 state that goes wrong on the code as it is: hardening against something no
 caller does today, a latent risk, style, a suggestion. A note does not block
-the merge and is not charged. Judge it like any `low` (step 4); a verdict that
+the merge (an `UNCLEAR` verdict aside, step 4) and is not charged. Judge it like any `low` (step 4); a verdict that
 raises one to `medium` or worse makes it a regular finding, and the next answer
 lists it under another group.
 
@@ -1518,7 +1520,10 @@ user asks.
 ### 4. Verify each finding honestly
 
 For every finding: open the referenced files, trace the failure scenario the
-finding describes, and decide:
+finding describes, and decide. A `second_read` (step 3c) is that read's claim,
+not a proof: open the place it names, when it names one, before you rely on
+it, and judge the
+finding like any other; your `REAL` overrules it.
 
 - `REAL` – the failure scenario is reproducible in this codebase as described.
 - `NOT_REAL` – the scenario cannot happen; give the concrete reason (e.g. a
@@ -1529,15 +1534,19 @@ finding describes, and decide:
   included. Where this skill says a finding does not block the merge, that
   holds for `REAL` and `NOT_REAL`. Trace further or ask the user before you
   send one. When you do send one, say before the user approves the table that
-  it keeps the hunt unmergeable until a new hunt of the head and, on a hunt
-  whose `get_findings` showed `silent_bill`, that a `medium` or worse one is
-  charged at the hunt's deadline (honesty rules below).
+  it keeps the hunt unmergeable until the change is hunted again and, on a hunt
+  whose `get_findings` showed `silent_bill`, that one delivered `medium` or
+  worse is charged at the hunt's deadline, or already was when `silent_bill`
+  says `billed: true` (honesty rules below). With nobody
+  to approve the table (a headless run), say both in your report.
 
 **Severity is yours to correct.** The cloud reviewer priced each finding
 without ever seeing the real codebase; you just traced it. `severity` goes
 only with a `REAL` verdict. Never send it with `NOT_REAL` or `UNCLEAR`,
-whatever the finding carries: the service stores a severity sent with any
-verdict, and an `UNCLEAR` at `medium` or worse can be charged. On a `REAL`,
+whatever the finding carries: the service does not record it there (its
+answer names the finding in `severity_ignored`), and an `UNCLEAR` on a finding
+delivered `medium` or worse is charged at the deadline of a hunt whose
+`get_findings` showed `silent_bill`. On a `REAL`,
 pass `severity` (either direction) whenever the trace changes the
 consequence, and say why in `reason` – the finder's original is kept
 alongside. One finding takes it on every `REAL`: the one delivered `low` with
@@ -1663,9 +1672,14 @@ Honesty rules (non-negotiable):
   `get_balance` `modes` lists), 12 or
   24 USD deep (extra REALs and `low` nits are free). `NOT_REAL` costs
   nothing. `UNCLEAR` costs nothing at confirm, but on a hunt whose
-  `get_findings` showed `silent_bill` an `UNCLEAR` `medium` or worse is
-  charged at the deadline like a finding nobody judged. Both count against
+  `get_findings` showed `silent_bill` an `UNCLEAR` on a finding delivered
+  `medium` or worse is charged at the deadline like a finding nobody judged. Both count against
   OhMyBug's quality stats.
+- `silent_bill` is the hunt's own deadline bill: `at` is when it bills
+  (`null` when the service could not read it; the hunt may still bill) and
+  `terms` says what cancels it. With `billed: true` the hunt is already
+  charged, and no verdict changes that: say so before the user approves the
+  table (in a headless run, in your report).
 - Never mark a finding `NOT_REAL` to avoid the charge when the bug is real –
   and never fix a finding you refused to confirm. OhMyBug audits later diffs;
   silently fixing an unconfirmed finding flags the account.
