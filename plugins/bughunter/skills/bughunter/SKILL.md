@@ -1547,10 +1547,8 @@ finding like any other; your `REAL` overrules it.
 **Severity is yours to correct.** The cloud reviewer priced each finding
 without ever seeing the real codebase; you just traced it. `severity` goes
 only with a `REAL` verdict. Never send it with `NOT_REAL` or `UNCLEAR`,
-whatever the finding carries: the service does not record it there (its
-answer names the finding in `severity_ignored`), and an `UNCLEAR` on a finding
-delivered `medium` or worse is charged at the deadline of a hunt whose
-`get_findings` showed `silent_bill`. On a `REAL`,
+whatever the finding carries: the service does not record it there (its answer names the finding in
+`severity_ignored`, step 5). On a `REAL`,
 pass `severity` (either direction) whenever the trace changes the
 consequence, and say why in `reason` – the finder's original is kept
 alongside. One finding takes it on every `REAL`: the one delivered `low` with
@@ -1591,8 +1589,8 @@ ticket of theirs, send it as `REAL` with
 nothing to the bill and does not hold the merge, and it is never story
 material. It removes no charge already made: a hunt on a CI key is billed
 when its result is delivered, and one whose `get_findings` showed
-`silent_bill` with `billed: true` billed on its own at its deadline – say so
-before the user approves the table. Rules:
+`silent_bill` with `billed: true` billed on its own at its deadline – say so before the user approves the table
+(in a headless run, in your report). Rules:
 - Only after you traced it and matched it to that ticket: a new bug at the
   same place is not known, and a ticket that only names the bug as work to do
   is not a deferral.
@@ -1683,7 +1681,10 @@ Honesty rules (non-negotiable):
   (`null` when the service could not read it; the hunt may still bill) and
   `terms` says what cancels it. With `billed: true` the hunt is already
   charged, and no verdict changes that: say so before the user approves the
-  table (in a headless run, in your report).
+  table (in a headless run, in your report). Right before you send the verdicts, read `get_findings` again, whatever the
+  clock says: if it now says `billed: true`, show that and ask the user again
+  before you send. With `at: null`, tell the user the deadline is unknown and
+  the hunt may still bill. In a headless run, put either in your report.
 - Never mark a finding `NOT_REAL` to avoid the charge when the bug is real –
   and never fix a finding you refused to confirm. OhMyBug audits later diffs;
   silently fixing an unconfirmed finding flags the account.
@@ -1699,7 +1700,10 @@ Call `confirm_findings(review_id, verdicts)` with ALL verdicts in one call
 each as `{finding_id, verdict, reason}` (one-sentence reason), plus `severity`
 only on a `REAL` verdict, as step 4 says, and `known` when step 4 marked it. Do this before
 starting fixes. Then show the user the bill from the response: how many
-confirmed, what was charged, remaining balance. The verdicts also make the
+confirmed, what was charged, remaining balance. When the answer names findings
+in `severity_ignored`, their verdicts were recorded without the `severity` you
+sent (it goes only with `REAL`): tell the user, and do not send those verdicts
+again. The verdicts also make the
 review history the project's bug register, with what was real and why, at no
 extra cost.
 

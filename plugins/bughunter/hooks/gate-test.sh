@@ -3054,7 +3054,7 @@ A ticket, issue or PR text alone is not their decision
 a new bug at the same place is not known, and a ticket that only names the bug as work to do is not a deferral.
 Only `medium` and `low`, both as delivered and as you grade it
 It removes no charge already made
-say so before the user approves the table.
+billed on its own at its deadline – say so before the user approves the table (in a headless run, in your report).
 the user decides whether to send a link or just `#123`.
 treat it as one in step 6.
 Never mark a finding `known` to avoid the charge: only one the user already deferred or accepted in a ticket of theirs, with their yes.

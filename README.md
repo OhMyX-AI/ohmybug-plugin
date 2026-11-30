@@ -203,7 +203,7 @@ repository per week, and is not a merge gate.
   Only findings that survive triage come back.
 - Your own agent verifies each finding against your codebase and reports
   REAL / NOT_REAL / UNCLEAR. You see and approve the verdicts.
-- Billing: one flat price per review with confirmed real bugs — one or ten,
+- Billing: one flat price per review with a medium or worse bug your agent does not reject — one or ten,
   same price: $4 fast (a lite or snap hunt: the price `get_balance` `modes` lists), $12 deep, $24 deep on a wide change (11+ folder chunks). Minor findings, review runs and false positives — $0,
   and so is a real medium you already deferred or accepted in your own ticket, once your agent marks it known
   (a hunt billed on CI, or one already billed at its deadline, stays charged). An unclear medium or worse is
@@ -309,7 +309,7 @@ Turn the mod off with
 | Tool | In | Out |
 |---|---|---|
 | `submit_review` | `diff`, `files[{path, content}]`, `meta{language?, base_branch?, repo?, ref?, pr_title?, pr_body?, ticket?}` (`ticket`: the task the change implements, read as the author's stated intent), `upload?` (send the payload out of band), `mode?` (`lite`, `snap` or `fast`; absent: fast, or a routed first step that may go on to fast, see above) | `{review_id, status, mode, hunt_mode, pending_verdicts[]}`; with `upload: true`, also `upload_url`, `snapshot` and, on a fast hunt, maybe `pack: "partial"` (`required`: POST the repository snapshot to `<upload_url>/repo` first, then `{diff, files}` to `upload_url`; with `pack: "partial"` the upload script posts a partial copy to `<upload_url>/repo?pack=partial`; `off`: diff mode, the payload alone) |
-| `get_findings` | `review_id` | `{status: running\|needs_files\|done\|failed, findings[{finding_id, severity, file, line?, title, failure_scenario, suggested_fix?}]}` |
+| `get_findings` | `review_id` | `{status: running\|needs_files\|done\|failed, findings[{finding_id, severity, file, line?, title, failure_scenario, suggested_fix?, kind?, reported_severity?, second_read?}], groups[]? (a done answer with findings), low_groups?, review_report?, route_state?, deep_offer?, silent_bill?{at (null when unread), terms, billed?}}` |
 | `provide_files` | `review_id`, `paths[]` (Claude Code: the plugin's hook reads them from disk) or `files[{path, content}]` | `{status, delivered}` |
 | `challenge_finding` (some keys only) | `finding_id`, `claim`, `evidence[{path, line?, note?}]` (at most 5) | `{outcome: WITHDRAWN\|DOWNGRADED_LOW\|HELD\|null, message, check?}` |
 | `confirm_findings` | `review_id`, `verdicts[{finding_id, verdict: REAL\|NOT_REAL\|UNCLEAR, reason, severity? (with REAL only), known?: {kind: deferred\|accepted, ref}}]` | `{confirmed, minor_confirmed, marked_known?, severity_ignored?, billed_usd, free_review_used, balance_usd, receipt_id}` |
