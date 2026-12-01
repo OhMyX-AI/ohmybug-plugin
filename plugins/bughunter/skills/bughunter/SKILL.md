@@ -1136,8 +1136,8 @@ loop keeps polling while step 1 is running or `pending`. It prints:
 A review with no `route_state` is an ordinary hunt, as below.
 
 `done` /
-`failed` → call `get_findings(review_id)`; the loop has exited, so there is
-nothing to stop. `watch-retired` → no poll got the review back for 15 minutes, or the
+`failed` → call `get_findings(review_id)` and show it as §3c says; the loop has
+exited, so there is nothing to stop. `watch-retired` → no poll got the review back for 15 minutes, or the
 watch is 3 h old: call `get_findings` once; if the review is still running or
 waiting for files, tell the user, and arm a fresh monitor unless the watch
 retired on age — that cap ends the watching, and the user takes it from there. `poll-failed` lands on the heartbeat clock, never per poll: a
@@ -1467,11 +1467,15 @@ killed, what was NOT checked, verdict). Relay it to the user verbatim or as
 a faithful tight summary – especially on 0-finding reviews, where it is the
 only evidence the hunt was real. Never paraphrase it into "all good".
 
-When `get_findings` returns `status: failed` (and, if it carries
-`route_state`, also `final: true`), say so and say why: its `error` when it
-carries one, then its `summary` when it carries one, then its `review_report`
-when it carries one, each word for word or tightened faithfully, never as an
-all-clear of your own, and any offer pitch only after them.
+When `get_findings` or `wait_review` returns `status: failed` and the hunt is
+over, say so and say why: its `error` when it carries one, then its `summary`
+when it carries one, then its `review_report` when it carries one, each word
+for word or tightened faithfully, never as an all-clear of your own, and any
+offer pitch only after them. The hunt is over when the answer carries
+`route_state: final`, or carries no `route_state` while no earlier answer about
+that review carried one other than `final`. A failed answer with no
+`route_state` about a review an earlier answer showed as routed is not the end:
+follow §the routed hunt under the watch loop.
 
 **Findings are shown by group, and only by group.** Every finding carries
 `group`, and a done answer that lists findings carries `groups`: the groups in

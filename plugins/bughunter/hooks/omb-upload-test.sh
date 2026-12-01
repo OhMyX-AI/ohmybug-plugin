@@ -1415,6 +1415,11 @@ fresh; run "$NRD" "$URL" off --commits 1
 # ...narrowed below the path that was a file: the old file is not in the narrowed listing and is left alone.
 fresh; run "$NRD" "$URL" off --commits 1 --only app/config/settings.py
 [ "$rc" = 0 ] && [ "$(lines)" = '+cfg = 1 ' ] && ok "NRd --only below the path that was a file: the new file is sent" || fail "NRd --only below: rc $rc [$(lines)] $out"
+# NRf: a tracked HEAD beside a folder named config is no repository: the folder's files are sent, no note.
+NRF="$ROOT/nrf"; mkdir -p "$NRF/src" "$NRF/app/config"; g -C "$NRF" init -q; printf 'x = 1\n' > "$NRF/src/a.py"; printf 'ref: refs/heads/main\n' > "$NRF/app/HEAD"; g -C "$NRF" add -A; g -C "$NRF" commit -qm base
+printf 'cfg = 1\n' > "$NRF/app/config/settings.py"; g -C "$NRF" add -A; g -C "$NRF" commit -qm code
+fresh; run "$NRF" "$URL" off --commits 1
+[ "$rc" = 0 ] && [ "$(lines)" = '+cfg = 1 ' ] && [ "$(notes)" = 0 ] && ok "NRf a HEAD beside a folder named config: no repository, its files sent, no note" || fail "NRf config folder: rc $rc [$(lines)] $out"
 # NRv: the old bare folder below the top level, with a changed file one level down and a changed, a deleted and an
 # unchanged one two levels down: the rewrite at every depth.
 NRV="$ROOT/nrv"; mkdir -p "$NRV/src" "$NRV/vendor/app/sub/in"; g -C "$NRV" init -q; printf 'x = 1\n' > "$NRV/src/a.py"; bare "$NRV/vendor/app"

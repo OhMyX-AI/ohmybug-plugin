@@ -926,11 +926,15 @@ for gone in ("deep_offer.price_usd", "name `price_usd`"):
 assert "Do not soften it into a maybe, and do not add a recommendation to a regular one. On a hunt with findings the offer comes only after every finding is judged: once your `confirm_findings` call is answered (its `deep_next` says so too)" in flat_skill, "the deep offer bullet names the offer in its sentence about a hunt with findings"
 # The in-session read of a failed hunt (section 3c, right after its first paragraph) says why, with the wake
 # sentence's own guard for a routed hunt, its order, and its place for an offer pitch.
-FAILED_3C = ("When `get_findings` returns `status: failed` (and, if it carries `route_state`, also `final: true`), say so and say why: its `error` when it "
+FAILED_3C = ("When `get_findings` or `wait_review` returns `status: failed` and the hunt is over, say so and say why: its `error` when it "
              "carries one, then its `summary` when it carries one, then its `review_report` when it carries one, each word for word or tightened faithfully, "
-             "never as an all-clear of your own, and any offer pitch only after them.")
+             "never as an all-clear of your own, and any offer pitch only after them. The hunt is over when the answer carries `route_state: final`, or "
+             "carries no `route_state` while no earlier answer about that review carried one other than `final`. A failed answer with no `route_state` "
+             "about a review an earlier answer showed as routed is not the end: follow §the routed hunt under the watch loop.")
 assert "Never paraphrase it into \"all good\". " + FAILED_3C + " **Findings are shown by group, and only by group.**" in flat_skill, "section 3c must say how a failed hunt is shown, after its first paragraph"
-assert flat_skill.count("When `get_findings` returns `status: failed`") == 1, "one place says how a failed hunt read in the session is shown"
+assert flat_skill.count("returns `status: failed` and the hunt is") == 1, "one place says how a failed hunt read in the session is shown"
+# #5634: the watch loop's done / failed step points at 3c, so a loop-woken failed read is shown the same way.
+assert "`done` / `failed` → call `get_findings(review_id)` and show it as §3c says; the loop has exited" in flat_skill, "the loop's done / failed step points at 3c"
 assert "Only start deep after the server returns deep_offer" not in session_text
 assert DEEP_MARK not in session_text
 # The full-repo alternative is pinned by a prompt with no other trigger word

@@ -395,8 +395,9 @@ for n in disk:
         S.add(n[:-1])
     elif n == b"HEAD" or n.endswith(b"/HEAD"):
         b = n[:-5].rstrip(b"/")
-        # Both on disk: the listing also names index entries a deletion left.
-        if all(os.path.lexists(os.path.join(os.fsencode(top), b, x)) for x in (b"HEAD", b"config")):
+        # Both on disk as files (or links), as the range side wants blobs: the listing also names index entries a
+        # deletion left, and a folder named HEAD or config is no repository's file.
+        if all(os.path.isfile(q) or os.path.islink(q) for q in (os.path.join(os.fsencode(top), b, x) for x in (b"HEAD", b"config"))):
             if b:
                 S.add(b)
             elif nogit == "1":
@@ -407,10 +408,11 @@ anyp = set()
 for _, n in tree:
     anyp.add(n)
     anyp.update(parents(n))
+ents = {n for _, n in tree} # entries only (ls-tree -r lists no folders): a folder named config is no repository's file
 for m, n in tree:
     if m.startswith(b"160000 "):
         S.add(n)
-    elif n.endswith(b"/HEAD") and n[:-5] + b"/config" in anyp:
+    elif n.endswith(b"/HEAD") and n[:-5] + b"/config" in ents:
         S.add(n[:-5])
 # The range's other side: a bare repository the range removes or changes, only
 # for the folders above a changed path. A gitlink there is no member: it has
