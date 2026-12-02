@@ -1133,7 +1133,12 @@ loop keeps polling while step 1 is running or `pending`. It prints:
 - `done` with `route_state: final` → step 1 is the answer: report it as any
   hunt. When `get_findings` carries `continuation_refused`, add one plain line
   saying no fast hunt followed and why (the code, in words).
-A review with no `route_state` is an ordinary hunt, as below.
+- no `route_state`, about a review an earlier answer showed with one other
+  than `final` → not the end, whatever its status says (the loop remembers the
+  review as routed and prints `running` for it): re-arm the SAME command, or
+  arm the loop on that review after a read of your own.
+A review no answer has shown with a `route_state` other than `final` is an
+ordinary hunt, as below.
 
 `done` /
 `failed` → call `get_findings(review_id)` and show it as §3c says; the loop has
@@ -1473,9 +1478,8 @@ when it carries one, then its `review_report` when it carries one, each word
 for word or tightened faithfully, never as an all-clear of your own, and any
 offer pitch only after them. The hunt is over when the answer carries
 `route_state: final`, or carries no `route_state` while no earlier answer about
-that review carried one other than `final`. A failed answer with no
-`route_state` about a review an earlier answer showed as routed is not the end:
-follow §the routed hunt under the watch loop.
+that review carried one other than `final`. Any other failed answer is not the
+end: follow §the routed hunt under the watch loop.
 
 **Findings are shown by group, and only by group.** Every finding carries
 `group`, and a done answer that lists findings carries `groups`: the groups in
