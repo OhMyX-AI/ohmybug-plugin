@@ -828,10 +828,10 @@ snapline() {
   # the secret FILE rule took out of the index before the tree was written.
   nx=$(tr -cd '\0' < "$d/k/x" | wc -c | tr -d ' ')
   if [ "$scan_off" = 1 ]; then
-    printf ' + repository snapshot%s of %s, %s packed. Left out: git-ignored files, submodules, secret-named files' "$snapof" "$(files "$total")" "$size"
+    printf ' + repository snapshot%s of %s, %s packed. Left out: git-ignored files, submodules and nested repositories, secret-named files' "$snapof" "$(files "$total")" "$size"
   else
     packed=$(cat "$d/count")
-    printf ' + repository snapshot%s of %s, %s packed. Left out: git-ignored files, submodules, %s' "$snapof" "$(files "$packed")" "$size" "$(files "$((total - packed + nx))" secret-named)"
+    printf ' + repository snapshot%s of %s, %s packed. Left out: git-ignored files, submodules and nested repositories, %s' "$snapof" "$(files "$packed")" "$size" "$(files "$((total - packed + nx))" secret-named)"
   fi
   printf ' (.env*, *.pem, *.key and %s more patterns, kubeconfig files and *.env files), LFS content (pointers only)' "$((npat - 3))"
   if [ "$nogit" = 1 ]; then printf '; folder without git: top-level dot-folders, node_modules, __pycache__ and build output also left out'; fi
@@ -853,7 +853,7 @@ partline() {
     *) if [ "$ncall" = 1 ]; then callers="1 file that uses the changed names"; else callers="$ncall files that use the changed names"; fi ;;
   esac
   if [ "$nman" = 1 ]; then man="1 build manifest"; else man="$nman build manifests"; fi
-  printf ' + partial repository snapshot%s: %s of %s (%s of %s changed, %s, %s), %s packed. Left out: every other file, git-ignored files, submodules' \
+  printf ' + partial repository snapshot%s: %s of %s (%s of %s changed, %s, %s), %s packed. Left out: every other file, git-ignored files, submodules and nested repositories' \
     "$snapof" "$packed" "$(files "$total")" "$nhead" "$nchanged" "$man" "$callers" "$size"
   if [ "$scan_off" = 1 ]; then printf ', secret-named files'; else printf ', %s' "$(files "$((inpart - packed))" secret-named)"; fi
   printf ' (.env*, *.pem, *.key and %s more patterns, kubeconfig files and *.env files), LFS files' "$((npat - 3))"
