@@ -1184,10 +1184,11 @@ if git -C "$G" show 3186e5a:plugins/bughunter/hooks/omb-upload.sh > "$OLD/omb-up
     fresh; out=$(cd "$PF" && PATH="$BIN:$PATH" "$TSH" "$OLD/omb-upload.sh" "$URL" required $sc 2>&1); o1=$out; s1=$(sha "$STUB/repo.1.sent"); p1=$(sha "$STUB/payload.1.sent"); q1=$(seq_); a1=$(argsof)
     fresh; run "$PF" "$URL" required $sc
     # The changes since: the secret-named bracket also names the FILE rule's names, and
-    # the left-out list names nested repositories beside submodules.
-    out=$(printf '%s' "$out" | sed -e 's/ more patterns, kubeconfig files and \*\.env files)/ more patterns)/' -e 's/, submodules and nested repositories, /, submodules, /')
+    # the left-out list names nested repositories beside submodules, and so does the empty-diff refusal.
+    out=$(printf '%s' "$out" | sed -e 's/ more patterns, kubeconfig files and \*\.env files)/ more patterns)/' -e 's/, submodules and nested repositories, /, submodules, /' \
+      -e 's/secret-named, non-UTF-8 and nested-repository files are out/secret-named and non-UTF-8 files are out/')
     [ "$out" = "$o1" ] && [ "$(sha "$STUB/repo.1.sent")" = "$s1" ] && [ "$(sha "$STUB/payload.1.sent")" = "$p1" ] && [ "$(seq_)" = "$q1" ] && [ "$(argsof)" = "$a1" ] \
-      && ok "PP14 required $sc: output (but the secret-named bracket and the left-out list), snapshot, payload and requests byte for byte as before" \
+      && ok "PP14 required $sc: output (but the secret-named bracket, the left-out list and the empty-diff refusal), snapshot, payload and requests byte for byte as before" \
       || fail "PP14 required $sc: out $([ "$out" = "$o1" ] && echo same || echo "[$out] / [$o1]"), snapshot $([ "$(sha "$STUB/repo.1.sent")" = "$s1" ] && echo same || echo differs), payload $([ "$(sha "$STUB/payload.1.sent")" = "$p1" ] && echo same || echo differs), requests [$(seq_)] / [$q1], args $([ "$(argsof)" = "$a1" ] && echo same || echo "[$(argsof)] / [$a1]")"
   done
 elif [ -n "${CI:-}" ]; then fail "PP14 the older script is not in this clone's history (CI fetches it: fetch-depth 0)"
@@ -1259,6 +1260,14 @@ bare() { mkdir -p "$1"; printf 'ref: refs/heads/main\n' > "$1/HEAD"; printf '[re
 [ "$(sed -n "s/^SNAPSHOT_NESTED_NOTE='\(.*\)'$/\1/p" "$UP")" = "$NOTE" ] && ok "the nested note is the server's sentence" || fail "nested note differs"
 EMPTY_SRV='nothing to pack: this folder has no files after ignored, secret-named and nested-repository paths are left out (top-level .gitmodules, .gitignore and .gitattributes alone do not count); nothing was sent. Without a snapshot this ticket expires on its own. A fast hunt can run in diff mode instead, on the diff alone with no repository, so its quality differs: only the user can turn that on, on the account policy page (/me/policy on the server this command uploads to); do not turn it on yourself'
 [ "$(sed -n "s/^SNAPSHOT_EMPTY='\(.*\)'$/\1/p" "$UP")" = "$EMPTY_SRV" ] && ok "the empty-snapshot refusal is the server's sentence" || fail "empty refusal differs"
+# EM: a folder whose only file is the top-level .gitignore packs nothing: the upload refuses with the
+# server's sentence; a dry run, which has no ticket, says the same without the sentence about it expiring.
+EM="$ROOT/em"; mkdir -p "$EM"; g -C "$EM" init -q; printf '*.log\n' > "$EM/.gitignore"; g -C "$EM" add -A; g -C "$EM" commit -qm base
+fresh; run "$EM" "$URL" required --all
+[ "$rc" = 1 ] && [ "$(calls)" = 0 ] && [ "$(printf '%s\n' "$out" | tail -n 1)" = "$EMPTY_SRV" ] && ok "EM an empty snapshot: the server's refusal, nothing sent" || fail "EM upload: rc $rc calls $(calls) $out"
+fresh; run "$EM" --dry-run required --all
+[ "$rc" = 1 ] && [ "$(calls)" = 0 ] && [ "$(printf '%s\n' "$out" | tail -n 1)" = "${EMPTY_SRV/ Without a snapshot this ticket expires on its own./}" ] && ! printf '%s' "$out" | grep -q 'ticket' \
+  && ok "EM --dry-run: the same refusal without the ticket's expiry" || fail "EM dry run: rc $rc calls $(calls) $out"
 NR="$ROOT/nr"; mkdir -p "$NR/src" "$NR/.gnupg"; g -C "$NR" init -q
 printf 'x = 1\n' > "$NR/src/a.py"; printf 'key\n' > "$NR/.gnupg/pubring.kbx"
 bare "$NR/tracked.git" t
@@ -1335,7 +1344,7 @@ NS="$ROOT/ns"; mkdir -p "$NS/src" "$NS/sub"; g -C "$NS" init -q; printf 'x = 1\n
 g -C "$NS" update-index --add --cacheinfo "160000,$S1,sub"; g -C "$NS" commit -qm sub; S2=$(g -C "$NS" rev-parse HEAD)
 g -C "$NS" update-index --cacheinfo "160000,$S2,sub"
 fresh; run "$NS" "$URL" off --head
-[ "$rc" = 1 ] && [ "$(calls)" = 0 ] && printf '%s' "$out" | grep -q 'the diff is empty' && ok "NS a submodule bump alone: the diff is empty, nothing sent" || fail "NS bump alone: rc $rc $out"
+[ "$rc" = 1 ] && [ "$(calls)" = 0 ] && printf '%s' "$out" | grep -qF 'the diff is empty, or nothing is left of it once secret-named, non-UTF-8 and nested-repository files are out, so there is nothing to hunt' && ok "NS a submodule bump alone: the diff is empty (nested repositories named), nothing sent" || fail "NS bump alone: rc $rc $out"
 printf 'x = 2\n' > "$NS/src/a.py"
 fresh; run "$NS" "$URL" off --head
 [ "$rc" = 0 ] && ! grep -q 'Subproject' "$STUB/payload.1.sent" && ok "NS a bump with another change: no Subproject line in the diff" || fail "NS bump with change: rc $rc $out"
