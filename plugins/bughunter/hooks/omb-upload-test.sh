@@ -1415,11 +1415,11 @@ fresh; run "$NRD" "$URL" off --commits 1
 # ...narrowed below the path that was a file: the old file is not in the narrowed listing and is left alone.
 fresh; run "$NRD" "$URL" off --commits 1 --only app/config/settings.py
 [ "$rc" = 0 ] && [ "$(lines)" = '+cfg = 1 ' ] && ok "NRd --only below the path that was a file: the new file is sent" || fail "NRd --only below: rc $rc [$(lines)] $out"
-# NRf: a tracked HEAD beside a folder named config is no repository: the folder's files are sent, no note.
+# NCf: a tracked HEAD beside a folder named config is no repository: the folder's files are sent, no note.
 NCF="$ROOT/ncf"; mkdir -p "$NCF/src" "$NCF/app/config"; g -C "$NCF" init -q; printf 'x = 1\n' > "$NCF/src/a.py"; printf 'ref: refs/heads/main\n' > "$NCF/app/HEAD"; g -C "$NCF" add -A; g -C "$NCF" commit -qm base
 printf 'cfg = 1\n' > "$NCF/app/config/settings.py"; g -C "$NCF" add -A; g -C "$NCF" commit -qm code
 fresh; run "$NCF" "$URL" off --commits 1
-[ "$rc" = 0 ] && [ "$(lines)" = '+cfg = 1 ' ] && [ "$(notes)" = 0 ] && ok "NRf a HEAD beside a folder named config: no repository, its files sent, no note" || fail "NRf config folder: rc $rc [$(lines)] $out"
+[ "$rc" = 0 ] && [ "$(lines)" = '+cfg = 1 ' ] && [ "$(notes)" = 0 ] && ok "NCf a HEAD beside a folder named config: no repository, its files sent, no note" || fail "NCf config folder: rc $rc [$(lines)] $out"
 # NCg: a tracked HEAD beside a gitlink named config: the gitlink is left out, the folder's other files are sent.
 NCG="$ROOT/ncg"; mkdir -p "$NCG/src" "$NCG/app"; g -C "$NCG" init -q; printf 'x = 1\n' > "$NCG/src/a.py"; printf 'ref: refs/heads/main\n' > "$NCG/app/HEAD"; g -C "$NCG" add -A; g -C "$NCG" commit -qm base
 g -C "$NCG" update-index --add --cacheinfo "160000,$(git -C "$NCG" rev-parse HEAD),app/config"; printf 'one = 1\n' > "$NCG/app/one.py"; g -C "$NCG" add app/one.py; g -C "$NCG" commit -qm code
