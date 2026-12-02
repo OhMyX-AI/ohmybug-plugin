@@ -111,6 +111,8 @@ USAGE="usage: omb-upload.sh (<upload_url> | --dry-run) <required|partial|off> (-
 [ $# -ge 3 ] || die "$USAGE"
 url=$1 dry=0
 [ "$url" = --dry-run ] && dry=1
+# A dry run asks the server for nothing, so it has no ticket to expire: the same refusal without that sentence.
+if [ "$dry" = 1 ]; then SNAPSHOT_EMPTY=$(printf '%s' "$SNAPSHOT_EMPTY" | sed 's/ Without a snapshot this ticket expires on its own\.//'); fi
 # The one dispatch point: argv[2] is read here and nowhere else. snap says
 # what goes to <upload_url>/repo: whole = the working copy, partial = the
 # file list's part of it when one can be built, empty = nothing (diff mode).
@@ -568,7 +570,7 @@ try:
 except UnicodeDecodeError:
     say("the diff is not UTF-8 text even with the non-UTF-8 files left out")
 if not diff.strip():
-    say("the diff is empty, or nothing is left of it once secret-named and non-UTF-8 files are out, so there is nothing to hunt")
+    say("the diff is empty, or nothing is left of it once secret-named, non-UTF-8 and nested-repository files are out, so there is nothing to hunt")
 final = names([], specs)
 if snap == "partial":
     # The partial copy's inputs, git facts only: the diff's names, and its

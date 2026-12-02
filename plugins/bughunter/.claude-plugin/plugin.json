@@ -1,6 +1,6 @@
 {
   "name": "bughunter",
-  "version": "0.224.0",
+  "version": "0.225.0",
   "description": "OhMyBug: cloud bug-hunt as your code review, as soon as a change is ready. Your agent verifies each finding; from $4 per review that reports a bug your agent does not reject, first review free.",
   "author": {
     "name": "OhMyBug",
