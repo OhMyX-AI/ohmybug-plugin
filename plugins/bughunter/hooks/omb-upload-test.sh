@@ -1066,7 +1066,7 @@ fresh; out=$(cd "$PF" && PATH="$PYW:$BIN:$PATH" "$TSH" "$UP" "$URL" partial --he
   && ok "PP2 partial: the snapshot is exactly the list, and only its request carries ?pack=partial" || fail "PP2 partial: rc $rc [$(tarnames | tr '\n' ' ')] $(cat "$STUB/transcript")"
 grep -q "^CURL payload $URL\$" "$STUB/transcript" || fail "PP2 the payload door got a mark: $(cat "$STUB/transcript")"
 printf '%s' "$out" | grep -q '+ partial repository snapshot: 4 of 6 files (1 of 1 changed, 1 build manifest, 2 files that use the changed names), ' \
-  && printf '%s' "$out" | grep -q 'Left out: every other file, git-ignored files, submodules, 0 secret-named files (.env\*, \*.pem, \*.key and [0-9]* more patterns, kubeconfig files and \*.env files), LFS files' \
+  && printf '%s' "$out" | grep -q 'Left out: every other file, git-ignored files, submodules and nested repositories, 0 secret-named files (.env\*, \*.pem, \*.key and [0-9]* more patterns, kubeconfig files and \*.env files), LFS files' \
   && ok "PP2 ...the manifest says partial, N of M, by kind, and what is left out" || fail "PP2 manifest: $out"
 PSHA=$(sha "$STUB/repo.1.sent"); PLINE=$(printf '%s\n' "$out" | grep '^OhMyBug upload')
 : > "$ROOT/pathruns"
@@ -1183,10 +1183,11 @@ if git -C "$G" show 3186e5a:plugins/bughunter/hooks/omb-upload.sh > "$OLD/omb-up
   for sc in "--head" "--commits 1" "--all"; do
     fresh; out=$(cd "$PF" && PATH="$BIN:$PATH" "$TSH" "$OLD/omb-upload.sh" "$URL" required $sc 2>&1); o1=$out; s1=$(sha "$STUB/repo.1.sent"); p1=$(sha "$STUB/payload.1.sent"); q1=$(seq_); a1=$(argsof)
     fresh; run "$PF" "$URL" required $sc
-    # The one change since: the secret-named bracket also names the FILE rule's names.
-    out=$(printf '%s' "$out" | sed 's/ more patterns, kubeconfig files and \*\.env files)/ more patterns)/')
+    # The changes since: the secret-named bracket also names the FILE rule's names, and
+    # the left-out list names nested repositories beside submodules.
+    out=$(printf '%s' "$out" | sed -e 's/ more patterns, kubeconfig files and \*\.env files)/ more patterns)/' -e 's/, submodules and nested repositories, /, submodules, /')
     [ "$out" = "$o1" ] && [ "$(sha "$STUB/repo.1.sent")" = "$s1" ] && [ "$(sha "$STUB/payload.1.sent")" = "$p1" ] && [ "$(seq_)" = "$q1" ] && [ "$(argsof)" = "$a1" ] \
-      && ok "PP14 required $sc: output (but the secret-named bracket), snapshot, payload and requests byte for byte as before" \
+      && ok "PP14 required $sc: output (but the secret-named bracket and the left-out list), snapshot, payload and requests byte for byte as before" \
       || fail "PP14 required $sc: out $([ "$out" = "$o1" ] && echo same || echo "[$out] / [$o1]"), snapshot $([ "$(sha "$STUB/repo.1.sent")" = "$s1" ] && echo same || echo differs), payload $([ "$(sha "$STUB/payload.1.sent")" = "$p1" ] && echo same || echo differs), requests [$(seq_)] / [$q1], args $([ "$(argsof)" = "$a1" ] && echo same || echo "[$(argsof)] / [$a1]")"
   done
 elif [ -n "${CI:-}" ]; then fail "PP14 the older script is not in this clone's history (CI fetches it: fetch-depth 0)"
@@ -1220,12 +1221,12 @@ fresh; run "$SF" "$URL" required --head
   && ok "SF secret files: prod.env, Stage.ENV, my-kubeconfig.yaml, kube_config, .env.local out; load.env.py and kubeconfig_loader.go (source) in" \
   || fail "SF secret files: rc $rc [$(names | tr '\n' ' ')]"
 # The manifest counts both kinds: the five this rule takes out and the one (deploy.pem) only the secret list does.
-printf '%s' "$out" | grep -q 'repository snapshot of 3 files, .* packed\. Left out: git-ignored files, submodules, 6 secret-named files (' \
+printf '%s' "$out" | grep -q 'repository snapshot of 3 files, .* packed\. Left out: git-ignored files, submodules and nested repositories, 6 secret-named files (' \
   && ok "SF the manifest counts the files of the secret-file rule with those of the secret list" || fail "SF count: $out"
 # SFo: a working copy whose only secret file is .env.local (the rule takes it before the list could): counted.
 SFO="$ROOT/sfo"; mkdir -p "$SFO"; g -C "$SFO" init -q; printf 'x = 1\n' > "$SFO/a.py"; printf 'A=1\n' > "$SFO/.env.local"; g -C "$SFO" add -A; g -C "$SFO" commit -qm base; printf 'x = 2\n' > "$SFO/a.py"
 fresh; run "$SFO" "$URL" required --head
-[ "$rc" = 0 ] && [ "$(names)" = a.py ] && printf '%s' "$out" | grep -q 'repository snapshot of 1 file, .* packed\. Left out: git-ignored files, submodules, 1 secret-named file (' \
+[ "$rc" = 0 ] && [ "$(names)" = a.py ] && printf '%s' "$out" | grep -q 'repository snapshot of 1 file, .* packed\. Left out: git-ignored files, submodules and nested repositories, 1 secret-named file (' \
   && ok "SFo .env.local alone: 1 secret-named file" || fail "SFo count: rc $rc $out"
 # SF2: the same rule on the diff, and the fourth pattern and the case rule:
 # a changed prod.env and new app.env.bak, a-kubeconfig.yaml and tool.env.PY
