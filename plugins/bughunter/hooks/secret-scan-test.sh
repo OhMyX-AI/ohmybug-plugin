@@ -196,6 +196,22 @@ check "send_feedback goes through the scan (its text is written from the user's 
 TOOL=send_feedback
 row "send_feedback: a key in the text is not sent"  2 "$(j "{'text':'the tests were noise; key $AWS'}")" "send it only after they confirm it again."
 row "send_feedback: a clean text goes on"            0 "$(j "{'text':'the tests were noise'}")"
+rwired=$(python3 -c "import json,re,sys; pre=json.load(open(sys.argv[1]))['hooks']['PreToolUse']; print(any(re.search(e.get('matcher',''),'mcp__plugin_bughunter_ohmybug__refine_agreement') and any(k['command'].endswith('/secret-scan.sh') for k in e['hooks']) for e in pre))" "$G/hooks.json")
+check "refine_agreement goes through the scan (its texts are written after reading the code)" "$rwired" "True"
+TOOL=refine_agreement
+row "refine_agreement: a key in the entry is not sent"       2 "$(j "{'proposal_id':7,'entry':'## WA-?: x\\n- because: key $AWS','note':'n'}")" "or skip the refinement."
+row "refine_agreement: a key in the drop reason is not sent" 2 "$(j "{'proposal_id':7,'drop':{'why':'it uses $AWS'},'note':'n'}")" "or skip the refinement."
+row "refine_agreement: a key in the note is not sent"        2 "$(j "{'proposal_id':7,'drop':{'why':'not a rule'},'note':'see $AWS'}")" "or skip the refinement."
+row "refine_agreement: a clean refinement goes on"           0 "$(j "{'proposal_id':7,'drop':{'why':'not a rule'},'note':'narrow'}")"
+row "refine_agreement: a clean entry goes on"                0 "$(j "{'proposal_id':7,'entry':'## WA-?: x\\n- because: one writer','note':'narrow'}")"
+check "refine_agreement is never recorded as a hunt" "$(stamped)" no
+OHMYBUG_TEST_SCAN_RAISE=1 row "refine_agreement: a text the scan cannot read is not sent, and the hint never names the opt-out" 2 "$(j "{'proposal_id':7,'drop':{'why':'not a rule'},'note':'n'}")" "Call refine_agreement again, or skip the refinement."
+OHMYBUG_SECRET_SCAN=0 row "refine_agreement: the scan off lets a key through" 0 "$(j "{'proposal_id':7,'drop':{'why':'it uses $AWS'},'note':'n'}")"
+# Without python3 a refinement goes on unscanned, saying so: the Privacy line promises the scan only where python3 is installed.
+NOPY=$(mktemp -d); for t in bash cat dirname printf; do ln -s "$(command -v $t)" "$NOPY/$t"; done
+got=$(printf '%s' '{"tool_name":"mcp__plugin_bughunter_ohmybug__refine_agreement","tool_input":{"proposal_id":7,"drop":{"why":"w"},"note":"n"}}' | PATH="$NOPY" bash "$G/secret-scan.sh" 2>/dev/null; echo " $?")
+check "refine_agreement without python3 goes on unscanned, saying so" "${got##* }:$(printf '%s' "$got" | grep -c 'secret scan skipped')" "0:1"
+rm -rf "$NOPY"
 TOOL=submit_review
 
 full=$(hook "$(j "{'diff':'+k=\"$AWS\"'}")")
