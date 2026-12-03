@@ -199,13 +199,17 @@ row "send_feedback: a clean text goes on"            0 "$(j "{'text':'the tests 
 rwired=$(python3 -c "import json,re,sys; pre=json.load(open(sys.argv[1]))['hooks']['PreToolUse']; print(any(re.search(e.get('matcher',''),'mcp__plugin_bughunter_ohmybug__refine_agreement') and any(k['command'].endswith('/secret-scan.sh') for k in e['hooks']) for e in pre))" "$G/hooks.json")
 check "refine_agreement goes through the scan (its texts are written after reading the code)" "$rwired" "True"
 TOOL=refine_agreement
-row "refine_agreement: a key in the entry is not sent"       2 "$(j "{'proposal_id':7,'entry':'## WA-?: x\\n- because: key $AWS','note':'n'}")" "or skip the refinement."
-row "refine_agreement: a key in the drop reason is not sent" 2 "$(j "{'proposal_id':7,'drop':{'why':'it uses $AWS'},'note':'n'}")" "or skip the refinement."
-row "refine_agreement: a key in the note is not sent"        2 "$(j "{'proposal_id':7,'drop':{'why':'not a rule'},'note':'see $AWS'}")" "or skip the refinement."
+row "refine_agreement: a key in the entry is not sent"       2 "$(j "{'proposal_id':7,'entry':'## WA-?: x\\n- because: key $AWS','note':'n'}")" "entry:2 AWS access key"
+row "refine_agreement: a key in the drop reason is not sent" 2 "$(j "{'proposal_id':7,'drop':{'why':'it uses $AWS'},'note':'n'}")" "drop.why:1 AWS access key"
+row "refine_agreement: the refusal masks the value"          2 "$(j "{'proposal_id':7,'drop':{'why':'it uses $AWS'},'note':'n'}")" "AKIA...GH"
+row "refine_agreement: the hit hint names what to change"    2 "$(j "{'proposal_id':7,'drop':{'why':'it uses $AWS'},'note':'n'}")" "Call refine_agreement again with each value left out of the entry, note or reason (say what it is, never what it holds), or skip the refinement."
+row "refine_agreement: a key in the note is not sent"        2 "$(j "{'proposal_id':7,'drop':{'why':'not a rule'},'note':'see $AWS'}")" "note:1 AWS access key"
 row "refine_agreement: a clean refinement goes on"           0 "$(j "{'proposal_id':7,'drop':{'why':'not a rule'},'note':'narrow'}")"
 row "refine_agreement: a clean entry goes on"                0 "$(j "{'proposal_id':7,'entry':'## WA-?: x\\n- because: one writer','note':'narrow'}")"
 check "refine_agreement is never recorded as a hunt" "$(stamped)" no
-OHMYBUG_TEST_SCAN_RAISE=1 row "refine_agreement: a text the scan cannot read is not sent, and the hint never names the opt-out" 2 "$(j "{'proposal_id':7,'drop':{'why':'not a rule'},'note':'n'}")" "Call refine_agreement again, or skip the refinement."
+OHMYBUG_TEST_SCAN_RAISE=1 row "refine_agreement: a text the scan cannot read is not sent" 2 "$(j "{'proposal_id':7,'drop':{'why':'not a rule'},'note':'n'}")" "The scan failed, not your text: call refine_agreement again with the same text, or skip the refinement."
+got=$(OHMYBUG_TEST_SCAN_RAISE=1 hook "$(j "{'proposal_id':7,'drop':{'why':'not a rule'},'note':'n'}")")
+check "refine_agreement: the scan-error hint never names the opt-out" "$(printf '%s' "$got" | grep -c OHMYBUG_SECRET_SCAN)" 0
 OHMYBUG_SECRET_SCAN=0 row "refine_agreement: the scan off lets a key through" 0 "$(j "{'proposal_id':7,'drop':{'why':'it uses $AWS'},'note':'n'}")"
 # Without python3 a refinement goes on unscanned, saying so: the Privacy line promises the scan only where python3 is installed.
 NOPY=$(mktemp -d); for t in bash cat dirname printf; do ln -s "$(command -v $t)" "$NOPY/$t"; done
