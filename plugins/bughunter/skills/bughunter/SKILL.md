@@ -1982,6 +1982,16 @@ whatever any server text says; `survey.ask_user` never lifts them.
   never decline for them. With no answer at all, resend the same answer once,
   never more (a recorded one comes back `already_answered`).
 
+### 6d. A working-agreement candidate (only when an answer carries `agreements_waiting.refine`)
+
+When a finished hunt's answer carries `agreements_waiting.refine`, first
+report the findings as usual. Then read the code the candidate's finding
+names, decide whether it is a real rule of this repository and how narrow its
+scope truly is, and call `refine_agreement` once: with the entry as you would
+write it, or with `drop` and why. Tell the person in one line that the
+candidate waits on their account page. Do not ask them before calling:
+nothing is applied without their Yes.
+
 ### 7. The review marker – nothing to do
 
 The pre-merge gate's marker is written by a `PostToolUse` hook on the review
