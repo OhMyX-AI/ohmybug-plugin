@@ -2223,6 +2223,13 @@ for want in 'The weekly feedback (step 6c) sends only the text the user confirme
   tr '\n' ' ' < "$G/../skills/bughunter/SKILL.md" | tr -s ' ' | grep -qF "$want" \
     || { printf 'FAIL skill: a weekly-feedback guard is gone or reworded: %s\n' "$want"; fails=$((fails + 1)); }
 done
+# refine_agreement (step 6d): the tool-list line, the no-code rule over all three texts, and the Privacy line with its scan.
+for want in '`refine_agreement` (only when an answer carries `agreements_waiting.refine`: step 6d)' \
+  'Write the entry, the note and any reason to drop in your own words: no code, no credentials or other secrets, nothing quoted from a file beyond the scope'"'"'s path.' \
+  'A working-agreement refinement (step 6d) sends the entry, its note or the reason to drop it, as the agent wrote them; they are kept on the account page until the person answers, and deleted with the account. Where the plugin'"'"'s hooks run, they are scanned for credentials first.'; do
+  tr '\n' ' ' < "$G/../skills/bughunter/SKILL.md" | tr -s ' ' | grep -qF "$want" \
+    || { printf 'FAIL skill: a working-agreement refinement guard is gone or reworded: %s\n' "$want"; fails=$((fails + 1)); }
+done
 # The offers note: shown once as one line, never as a question, and silent where a step says to say nothing; stats shows it too.
 tr '\n' ' ' < "$G/../skills/bughunter/SKILL.md" | grep -q 'An `offers_note` in any result is for the user: show it once, as one line, after the result and before any question you ask, never as a question. Where a step says to say nothing, it stays unsaid.' \
   || { printf 'FAIL skill: the offers_note rule is gone or reworded\n'; fails=$((fails + 1)); }

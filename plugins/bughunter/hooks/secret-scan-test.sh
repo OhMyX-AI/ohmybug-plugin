@@ -196,6 +196,13 @@ check "send_feedback goes through the scan (its text is written from the user's 
 TOOL=send_feedback
 row "send_feedback: a key in the text is not sent"  2 "$(j "{'text':'the tests were noise; key $AWS'}")" "send it only after they confirm it again."
 row "send_feedback: a clean text goes on"            0 "$(j "{'text':'the tests were noise'}")"
+rwired=$(python3 -c "import json,re,sys; pre=json.load(open(sys.argv[1]))['hooks']['PreToolUse']; print(any(re.search(e.get('matcher',''),'mcp__plugin_bughunter_ohmybug__refine_agreement') and any(k['command'].endswith('/secret-scan.sh') for k in e['hooks']) for e in pre))" "$G/hooks.json")
+check "refine_agreement goes through the scan (its texts are written after reading the code)" "$rwired" "True"
+TOOL=refine_agreement
+row "refine_agreement: a key in the entry is not sent"       2 "$(j "{'proposal_id':7,'entry':'## WA-?: x\\n- because: key $AWS','note':'n'}")" "or skip the refinement."
+row "refine_agreement: a key in the drop reason is not sent" 2 "$(j "{'proposal_id':7,'drop':{'why':'it uses $AWS'},'note':'n'}")" "or skip the refinement."
+row "refine_agreement: a key in the note is not sent"        2 "$(j "{'proposal_id':7,'drop':{'why':'not a rule'},'note':'see $AWS'}")" "or skip the refinement."
+row "refine_agreement: a clean refinement goes on"           0 "$(j "{'proposal_id':7,'drop':{'why':'not a rule'},'note':'narrow'}")"
 TOOL=submit_review
 
 full=$(hook "$(j "{'diff':'+k=\"$AWS\"'}")")
