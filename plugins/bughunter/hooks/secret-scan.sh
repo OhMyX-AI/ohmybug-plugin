@@ -278,7 +278,7 @@ if [ "$rc" != 3 ] || [ -z "$OUT" ]; then
     case "$INPUT" in
       *'__provide_files"'*) echo "Call provide_files again for the same review (do not start a new hunt for this), or set OHMYBUG_SECRET_SCAN=0 to skip the scan." ;;
       *'__challenge_finding"'*) echo "Dispute again, or judge the finding without a dispute." ;;
-      *'__refine_agreement"'*) echo "Call refine_agreement again, or skip the refinement." ;;
+      *'__refine_agreement"'*) echo "Call refine_agreement again once, or skip the refinement." ;;
       *) echo "Resend it, or set OHMYBUG_SECRET_SCAN=0 to skip the scan." ;;
     esac
   } >&2
@@ -292,7 +292,7 @@ fi
     *'__challenge_finding"'*) echo "Dispute again with each value named instead of quoted, or judge the finding without a dispute." ;;
     *'__ask_ohmybug"'*) echo "Ask again with each value replaced by [REDACTED]." ;;
     *'__send_feedback"'*) echo "Show the user the text with each value replaced by [REDACTED], and send it only after they confirm it again." ;;
-    *'__refine_agreement"'*) echo "Call refine_agreement again with each value named instead of quoted, or skip the refinement." ;;
+    *'__refine_agreement"'*) echo "Call refine_agreement again with each value left out of the entry, note or reason (say what it is, never what it holds), or skip the refinement." ;;
     *) echo "Replace each value with [REDACTED] where it is named above, or leave that file or meta field out, then submit again. The text in meta (the task, the PR title and description, the briefing) is sent on every submit: a submit with meta.repo + meta.ref and no payload drops the diff and files only." ;;
   esac
 } >&2
