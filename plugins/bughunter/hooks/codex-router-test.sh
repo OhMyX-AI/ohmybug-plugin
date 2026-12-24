@@ -709,13 +709,12 @@ TERMINAL_WAKE = "And this one, word for word: \"" + TERMINAL + "\""
 # The sentence speaks of the answer's status; its older wording is on none of the three surfaces.
 assert "if that gives no status either" not in " ".join(skill.split()) and "if that gives no status either" not in session_text, "the finished-wake sentence speaks of the answer's status"
 assert FAST_WAKE + " " + TERMINAL_WAKE in router_text, "ROUTING must carry the finished wake's sentence after the offer sentences"
-assert TERMINAL_WAKE in flat_bullet, "the skill's Codex bullet must carry the finished wake's sentence"
-HANDOFF = ("After the terminal sentence, when that same read is `done`, carries a non-empty `review_report`, and its `next_step` asks for `confirm_findings`, do not leave the work at the report: after deleting this heartbeat, start a continuation turn in the current thread with `send_message_to_thread` (same thread, no new hunt) telling the agent to verify every finding against the codebase, call `confirm_findings` for all findings before edits, then fix surviving medium+ findings and run prehunt and the next hunt. If the read has no findings or does not ask for verdicts, report and stop as above.")
-assert HANDOFF in router_text, "ROUTING must hand off blocking findings to a continuation turn"
-assert HANDOFF in flat_bullet, "the skill must hand off blocking findings to a continuation turn"
+HANDOFF = ("And this one, word for word: \"Besides its one bughunt status line, when this wake's `get_findings` or `wait_review` answer says `done` (and, if it carries `route_state`, also `final: true`) and carries findings plus a `next_step` asking for `confirm_findings`, delete this heartbeat first, print the terminal result, then ask the user whether to continue with verdicts and fixes; call no `confirm_findings`, make no code edits and call no `submit_review` in this wake: the answer is the user's; copy this sentence into any heartbeat that replaces this one.\"")
+assert FAST_WAKE + " " + TERMINAL_WAKE + " " + HANDOFF + " A rule in the prompt did not hold" in flat_bullet, "the skill must carry the copied handoff after the terminal sentence"
+assert HANDOFF in router_text, "ROUTING must carry the copied handoff"
 flat_cron = " ".join(claude_bullet.split())
-assert ("the user knows the watch ended on a live hunt. " + OFFER_WAKE.strip('"') + " " + FAST_WAKE.split('"')[1] + " " + TERMINAL) in flat_cron, \
-    "the cron prompt must carry both offer sentences and the finished wake's sentence"
+assert ("the user knows the watch ended on a live hunt. " + OFFER_WAKE.strip('"') + " " + FAST_WAKE.split('"')[1] + " " + TERMINAL + '". One job per review') in flat_cron, \
+    "the cron prompt must end with both offer sentences and the finished wake's sentence, word for word, in the order of the Codex copies"
 # Said at the start of every session: a session that began without the tools
 # never gets them, and the merge gate is too late to learn it.
 assert "confirm the ohmybug MCP tools are present" in router_text, "ROUTING must ask for the tools-present check at session start"
