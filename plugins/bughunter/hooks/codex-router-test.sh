@@ -709,15 +709,14 @@ TERMINAL_WAKE = "And this one, word for word: \"" + TERMINAL + "\""
 # The sentence speaks of the answer's status; its older wording is on none of the three surfaces.
 assert "if that gives no status either" not in " ".join(skill.split()) and "if that gives no status either" not in session_text, "the finished-wake sentence speaks of the answer's status"
 assert FAST_WAKE + " " + TERMINAL_WAKE in router_text, "ROUTING must carry the finished wake's sentence after the offer sentences"
-HANDOFF = ("And this one, word for word: \"Besides its one bughunt status line, when this wake's `get_findings` or `wait_review` answer says `done` (and, if it carries `route_state`, also `final: true`) and carries findings plus a `next_step` asking for `confirm_findings`, delete this heartbeat first, print the terminal result, then ask the user whether to continue with verdicts and fixes; call no `confirm_findings`, make no code edits and call no `submit_review` in this wake: the answer is the user's; copy this sentence into any heartbeat that replaces this one.\"")
-assert FAST_WAKE + " " + TERMINAL_WAKE + " " + HANDOFF + " A rule in the prompt did not hold" in flat_bullet, "the skill must carry the copied handoff after the terminal sentence"
-assert HANDOFF in router_text, "ROUTING must carry the copied handoff"
+assert FAST_WAKE + " " + TERMINAL_WAKE + " A rule in the prompt did not hold" in flat_bullet, "the skill's Codex bullet must carry the finished wake's sentence after the offer sentences"
 flat_cron = " ".join(claude_bullet.split())
 assert ("the user knows the watch ended on a live hunt. " + OFFER_WAKE.strip('"') + " " + FAST_WAKE.split('"')[1] + " " + TERMINAL + '". One job per review') in flat_cron, \
     "the cron prompt must end with both offer sentences and the finished wake's sentence, word for word, in the order of the Codex copies"
 # Said at the start of every session: a session that began without the tools
 # never gets them, and the merge gate is too late to learn it.
 assert "confirm the ohmybug MCP tools are present" in router_text, "ROUTING must ask for the tools-present check at session start"
+assert "When the user explicitly says to continue after a terminal hunt result" in router_text and "When the user explicitly says to continue after a terminal hunt result" in skill, "continuation requires an explicit user request"
 assert "tell the user once" in router_text and "go on with what they asked" in router_text, "the tools check is one notice and the user's decision, never a refusal of their task"
 # The deep wake reads status_url, so the agent must be told to copy the URL into
 # the heartbeat and to poll it once per wake — or the rule names a read it was

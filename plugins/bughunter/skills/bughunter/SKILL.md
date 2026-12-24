@@ -169,7 +169,7 @@ This is a required client action, not a reminder to do later:
   one, then its review_report when it carries one, each word for word or
   tightened faithfully, never as an all-clear of your own, and any offer pitch
   only after them; copy this sentence into any heartbeat that replaces this
-  one." And this one, word for word: "Besides its one bughunt status line, when this wake's `get_findings` or `wait_review` answer says `done` (and, if it carries `route_state`, also `final: true`) and carries findings plus a `next_step` asking for `confirm_findings`, delete this heartbeat first, print the terminal result, then ask the user whether to continue with verdicts and fixes; call no `confirm_findings`, make no code edits and call no `submit_review` in this wake: the answer is the user's; copy this sentence into any heartbeat that replaces this one."
+  one."
   A rule in the prompt did not hold: a heartbeat whose prompt carried the
   wake_rule word for word still answered `running` from memory for forty
   minutes after the hunt was done. So the prompt carries FACTS the model can
@@ -1300,6 +1300,10 @@ Within that window:
 Do not stall: if the user is away and the files pass the exclusion rules,
 send them – the manifest keeps it auditable. If nothing can be sent, call
 `provide_files` with an empty list so the review proceeds without waiting.
+
+### Continuing after a terminal hunt
+
+When the user explicitly says to continue after a terminal hunt result, resume the lifecycle in the same thread. Verify every finding against the codebase, show the verdict table and any `silent_bill` deadline, call `confirm_findings` only after the user approves the table, fix surviving medium+ findings, then ask for explicit approval before any new paid hunt. A terminal heartbeat never sends verdicts, edits code or starts another hunt on its own.
 
 ### Hunt modes: lite, snap, fast
 
