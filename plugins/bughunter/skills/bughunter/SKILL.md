@@ -169,7 +169,7 @@ This is a required client action, not a reminder to do later:
   one, then its review_report when it carries one, each word for word or
   tightened faithfully, never as an all-clear of your own, and any offer pitch
   only after them; copy this sentence into any heartbeat that replaces this
-  one."
+  one." After the terminal sentence, when that same read is `done`, carries a non-empty `review_report`, and its `next_step` asks for `confirm_findings`, do not leave the work at the report: after deleting this heartbeat, start a continuation turn in the current thread with `send_message_to_thread` (same thread, no new hunt) telling the agent to verify every finding against the codebase, call `confirm_findings` for all findings before edits, then fix surviving medium+ findings and run prehunt and the next hunt. If the read has no findings or does not ask for verdicts, report and stop as above.
   A rule in the prompt did not hold: a heartbeat whose prompt carried the
   wake_rule word for word still answered `running` from memory for forty
   minutes after the hunt was done. So the prompt carries FACTS the model can
