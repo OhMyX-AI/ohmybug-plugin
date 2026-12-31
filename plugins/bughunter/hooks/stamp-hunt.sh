@@ -611,7 +611,9 @@ case "$TOOL" in
         # over, and the confirm that follows must not read its absence as the
         # worktree mix-up and send the agent to re-poll a refused review.
         mkdir -p "$(dirname "$TOMB")" 2>/dev/null && : > "$TOMB" 2>/dev/null
-        say "ohmybug: review $REVIEW finished but is NOT a review of record${GATE_NOTE:+ — $GATE_NOTE}. Nothing was promoted into the merge marker and the merge gate stays shut for this diff: it has not been hunted. Submit it again."
+        # The server's note names the next step, and it is not always a re-hunt; this line orders one only when there is no note.
+        NEXT=': it has not been hunted. Submit it again.'; [ -n "$GATE_NOTE" ] && NEXT='.'
+        say "ohmybug: review $REVIEW finished but is NOT a review of record${GATE_NOTE:+ — $GATE_NOTE}. Nothing was promoted into the merge marker and the merge gate stays shut for this diff$NEXT"
       fi
       exit 0
     fi

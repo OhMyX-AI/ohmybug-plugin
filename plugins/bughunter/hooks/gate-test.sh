@@ -453,11 +453,17 @@ print(json.dumps({
   reset_state; post submit_review 0
   said=$(postxo get_findings rev_x '{"status":"done","review_of_record":false,"gate_note":"cut short"}' | ctx)
   case "$said" in *"NOT a review of record"*"cut short"*) ;; *) echo "FAIL stamp: the refused run was not said to the agent with the server's note: $said"; fails=$((fails + 1));; esac
+  case "$said" in *"Submit it again"*|*"has not been hunted"*) echo "FAIL stamp: a re-hunt ordered over the server's own note: $said"; fails=$((fails + 1));; esac
+  case "$said" in *"the merge gate stays shut for this diff."*) ;; *) echo "FAIL stamp: beside a note the gate is not said to be shut: $said"; fails=$((fails + 1));; esac
   # ...and the confirm that follows a refused hunt is as silent as one after a
   # promotion: the review is over either way, and the "no rev-id record"
   # paragraph would send the agent to re-poll a review the server refused.
   said=$(postxo confirm_findings rev_x '{"confirmed":0,"billed_usd":0}' | ctx)
   [ -z "$said" ] || { echo "FAIL stamp: confirm after a refused hunt still talks: $said"; fails=$((fails + 1)); }
+  # No note from the server: nobody else names the next step, so this line does.
+  reset_state; post submit_review 0
+  said=$(postxo get_findings rev_x '{"status":"done","review_of_record":false}' | ctx)
+  case "$said" in *"NOT a review of record. "*"for this diff: it has not been hunted. Submit it again."*) ;; *) echo "FAIL stamp: a refused run with no note names no next step: $said"; fails=$((fails + 1));; esac
   t "$V" 2
 
   # Read from a directory with no git (cwd /tmp): the record is found by its id
