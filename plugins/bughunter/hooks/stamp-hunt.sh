@@ -198,7 +198,7 @@ def word(k):
     return v if isinstance(v, str) and re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", v) else ""
 print(tool, done, one_line(d.get("cwd")), sent, one_line(ref), one_line(review),
       pre, failed, upload, one_line(d.get("session_id")), record, readable,
-      errored, one_line(body.get("gate_note")), one_line(live), scan,
+      errored, one_line(body.get("gate_note")).strip(), one_line(live), scan,
       # A route_state that is present but not a word still holds the gate: "invalid".
       word("route_state") or ("invalid" if body.get("route_state") not in (None, "") else ""),
       word("continued_by"), word("continues"), sep="\n")

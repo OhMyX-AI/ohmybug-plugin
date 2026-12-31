@@ -2024,9 +2024,11 @@ terminal answer that the server counts as a review of record – `done` with
 `review_of_record` true from `get_findings` or `wait_review`, or a
 `confirm_findings` call – promotes it. A `done` the server marks as NOT a
 review of record (a cut-short run, a blind pass, a protocol hole) promotes
-nothing: the hook drops the pending record and says so in that turn, and the
-only way forward is to re-submit. The marker lives under `~/.ohmybug/`, keyed
-by the git-dir path, so nothing is ever written into the repo or `.git/`.
+nothing: the hook drops the pending record and says so in that turn. Take the
+next step that answer names (`gate_note`, `next_step`), which is not always
+another hunt; when it names none, re-submit. The marker lives under
+`~/.ohmybug/`, keyed by the git-dir path, so nothing is ever written into the
+repo or `.git/`.
 
 This used to be a step here, and that was the bug: a hunt driven by calling
 the tools directly – a normal way to use them – left no marker, so the gate
@@ -2038,7 +2040,8 @@ So: never write the marker by hand, and never reach for `SKIP_BUGHUNT=1`
 because a hunt "already ran". If the gate blocks after a finished hunt, one of
 three things is true: the diff changed since it (fixes count – hunt them too);
 the server did not count that run as a review of record (its answer said so –
-re-submit); or the hook is missing because the installed plugin predates it.
+take the next step it names, or re-submit when it names none); or the hook is
+missing because the installed plugin predates it.
 Say which; do not paper over it.
 
 `SKIP_BUGHUNT=1` belongs to the operator, not to you. You cannot run it – a

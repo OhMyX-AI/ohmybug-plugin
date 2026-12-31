@@ -460,10 +460,12 @@ print(json.dumps({
   # paragraph would send the agent to re-poll a review the server refused.
   said=$(postxo confirm_findings rev_x '{"confirmed":0,"billed_usd":0}' | ctx)
   [ -z "$said" ] || { echo "FAIL stamp: confirm after a refused hunt still talks: $said"; fails=$((fails + 1)); }
-  # No note from the server: nobody else names the next step, so this line does.
-  reset_state; post submit_review 0
-  said=$(postxo get_findings rev_x '{"status":"done","review_of_record":false}' | ctx)
-  case "$said" in *"NOT a review of record. "*"for this diff: it has not been hunted. Submit it again."*) ;; *) echo "FAIL stamp: a refused run with no note names no next step: $said"; fails=$((fails + 1));; esac
+  # No note from the server, or a blank one: nobody else names the next step, so this line does.
+  for body in '{"status":"done","review_of_record":false}' '{"status":"done","review_of_record":false,"gate_note":" \n"}'; do
+    reset_state; post submit_review 0
+    said=$(postxo get_findings rev_x "$body" | ctx)
+    case "$said" in *"NOT a review of record. "*"for this diff: it has not been hunted. Submit it again."*) ;; *) echo "FAIL stamp: a refused run with no note names no next step ($body): $said"; fails=$((fails + 1));; esac
+  done
   t "$V" 2
 
   # Read from a directory with no git (cwd /tmp): the record is found by its id
